@@ -1,0 +1,617 @@
+{
+  "revision": "27c13fcab0b8b02a2c62c79c57648c5874ffa201",
+  "source": "https://github.com/buildcores/buildcores-open-db",
+  "license": "CC BY-NC-SA 4.0",
+  "categories": {
+    "CPU": {
+      "sourceDirectory": "CPU",
+      "table": "cpu_components",
+      "entity": "CpuComponent",
+      "count": 790,
+      "fields": {
+        "weight": {
+          "column": "spec_weight",
+          "type": "number"
+        },
+        "series": {
+          "column": "spec_series",
+          "type": "string"
+        },
+        "microarchitecture": {
+          "column": "spec_microarchitecture",
+          "type": "string"
+        },
+        "coreFamily": {
+          "column": "spec_core_family",
+          "type": "string"
+        },
+        "socket": {
+          "column": "spec_socket",
+          "type": "string"
+        },
+        "cores": {
+          "column": "spec_cores",
+          "type": "object"
+        },
+        "clocks": {
+          "column": "spec_clocks",
+          "type": "object"
+        },
+        "cache": {
+          "column": "spec_cache",
+          "type": "object"
+        },
+        "specifications": {
+          "column": "spec_specifications",
+          "type": "object"
+        }
+      }
+    },
+    "GPU": {
+      "sourceDirectory": "GPU",
+      "table": "gpu_components",
+      "entity": "GpuComponent",
+      "count": 3893,
+      "fields": {
+        "weight": {
+          "column": "spec_weight",
+          "type": "number"
+        },
+        "chipset_manufacturer": {
+          "column": "spec_chipset_manufacturer",
+          "type": "string"
+        },
+        "chipset": {
+          "column": "spec_chipset",
+          "type": "string"
+        },
+        "core_count": {
+          "column": "spec_core_count",
+          "type": "number"
+        },
+        "core_base_clock": {
+          "column": "spec_core_base_clock",
+          "type": "number"
+        },
+        "core_boost_clock": {
+          "column": "spec_core_boost_clock",
+          "type": "number"
+        },
+        "memory": {
+          "column": "spec_memory",
+          "type": "number"
+        },
+        "memory_type": {
+          "column": "spec_memory_type",
+          "type": "string"
+        },
+        "effective_memory_clock": {
+          "column": "spec_effective_memory_clock",
+          "type": "number"
+        },
+        "memory_bus": {
+          "column": "spec_memory_bus",
+          "type": "number"
+        },
+        "tdp": {
+          "column": "spec_tdp",
+          "type": "number"
+        },
+        "interface": {
+          "column": "spec_interface",
+          "type": "string"
+        },
+        "frame_sync": {
+          "column": "spec_frame_sync",
+          "type": "string"
+        },
+        "color": {
+          "column": "spec_color",
+          "type": "array"
+        },
+        "lighting": {
+          "column": "spec_lighting",
+          "type": "array"
+        },
+        "length": {
+          "column": "spec_length",
+          "type": "number"
+        },
+        "case_expansion_slot_width": {
+          "column": "spec_case_expansion_slot_width",
+          "type": "number"
+        },
+        "total_slot_width": {
+          "column": "spec_total_slot_width",
+          "type": "number"
+        },
+        "cooling": {
+          "column": "spec_cooling",
+          "type": "string"
+        },
+        "radiator_size": {
+          "column": "spec_radiator_size",
+          "type": "number"
+        },
+        "fan_size": {
+          "column": "spec_fan_size",
+          "type": "number"
+        },
+        "fan_quantity": {
+          "column": "spec_fan_quantity",
+          "type": "number"
+        },
+        "power_connectors": {
+          "column": "spec_power_connectors",
+          "type": "object"
+        },
+        "video_outputs": {
+          "column": "spec_video_outputs",
+          "type": "object"
+        },
+        "display_outputs": {
+          "column": "spec_display_outputs",
+          "type": "array"
+        }
+      }
+    },
+    "MOTHERBOARD": {
+      "sourceDirectory": "Motherboard",
+      "table": "motherboard_components",
+      "entity": "MotherboardComponent",
+      "count": 3701,
+      "fields": {
+        "weight": {
+          "column": "spec_weight",
+          "type": "number"
+        },
+        "socket": {
+          "column": "spec_socket",
+          "type": "string"
+        },
+        "form_factor": {
+          "column": "spec_form_factor",
+          "type": "string"
+        },
+        "chipset": {
+          "column": "spec_chipset",
+          "type": "string"
+        },
+        "memory": {
+          "column": "spec_memory",
+          "type": "object"
+        },
+        "color": {
+          "column": "spec_color",
+          "type": "array"
+        },
+        "lighting": {
+          "column": "spec_lighting",
+          "type": "array"
+        },
+        "pcie_slots": {
+          "column": "spec_pcie_slots",
+          "type": "array"
+        },
+        "m2_slots": {
+          "column": "spec_m2_slots",
+          "type": "array"
+        },
+        "storage_devices": {
+          "column": "spec_storage_devices",
+          "type": "object"
+        },
+        "onboard_ethernet": {
+          "column": "spec_onboard_ethernet",
+          "type": "array"
+        },
+        "wireless_networking": {
+          "column": "spec_wireless_networking",
+          "type": "string"
+        },
+        "usb_headers": {
+          "column": "spec_usb_headers",
+          "type": "object"
+        },
+        "fan_headers": {
+          "column": "spec_fan_headers",
+          "type": "object"
+        },
+        "rgb_headers": {
+          "column": "spec_rgb_headers",
+          "type": "object"
+        },
+        "front_panel_headers": {
+          "column": "spec_front_panel_headers",
+          "type": "object"
+        },
+        "other_headers": {
+          "column": "spec_other_headers",
+          "type": "object"
+        },
+        "power_connectors": {
+          "column": "spec_power_connectors",
+          "type": "object"
+        },
+        "ecc_support": {
+          "column": "spec_ecc_support",
+          "type": "boolean"
+        },
+        "raid_support": {
+          "column": "spec_raid_support",
+          "type": "boolean"
+        },
+        "back_connect_connectors": {
+          "column": "spec_back_connect_connectors",
+          "type": "boolean"
+        },
+        "bios_features": {
+          "column": "spec_bios_features",
+          "type": "object"
+        },
+        "audio": {
+          "column": "spec_audio",
+          "type": "object"
+        },
+        "back_panel_ports": {
+          "column": "spec_back_panel_ports",
+          "type": "array"
+        },
+        "display_outputs": {
+          "column": "spec_display_outputs",
+          "type": "array"
+        }
+      }
+    },
+    "RAM": {
+      "sourceDirectory": "RAM",
+      "table": "ram_components",
+      "entity": "RamComponent",
+      "count": 4876,
+      "fields": {
+        "weight": {
+          "column": "spec_weight",
+          "type": "number"
+        },
+        "speed": {
+          "column": "spec_speed",
+          "type": "number"
+        },
+        "ram_type": {
+          "column": "spec_ram_type",
+          "type": "string"
+        },
+        "profile_support": {
+          "column": "spec_profile_support",
+          "type": "array"
+        },
+        "form_factor": {
+          "column": "spec_form_factor",
+          "type": "string"
+        },
+        "modules": {
+          "column": "spec_modules",
+          "type": "object"
+        },
+        "capacity": {
+          "column": "spec_capacity",
+          "type": "number"
+        },
+        "color": {
+          "column": "spec_color",
+          "type": "array"
+        },
+        "lighting": {
+          "column": "spec_lighting",
+          "type": "array"
+        },
+        "cas_latency": {
+          "column": "spec_cas_latency",
+          "type": "number"
+        },
+        "timings": {
+          "column": "spec_timings",
+          "type": "string"
+        },
+        "voltage": {
+          "column": "spec_voltage",
+          "type": "number"
+        },
+        "ecc": {
+          "column": "spec_ecc",
+          "type": "string"
+        },
+        "registered": {
+          "column": "spec_registered",
+          "type": "string"
+        },
+        "heat_spreader": {
+          "column": "spec_heat_spreader",
+          "type": "boolean"
+        },
+        "rgb": {
+          "column": "spec_rgb",
+          "type": "boolean"
+        },
+        "height": {
+          "column": "spec_height",
+          "type": "number"
+        }
+      }
+    },
+    "STORAGE": {
+      "sourceDirectory": "Storage",
+      "table": "storage_components",
+      "entity": "StorageComponent",
+      "count": 3505,
+      "fields": {
+        "weight": {
+          "column": "spec_weight",
+          "type": "number"
+        },
+        "capacity": {
+          "column": "spec_capacity",
+          "type": "number"
+        },
+        "storage_type": {
+          "column": "spec_storage_type",
+          "type": "string"
+        },
+        "form_factor": {
+          "column": "spec_form_factor",
+          "type": "string"
+        },
+        "interface": {
+          "column": "spec_interface",
+          "type": "string"
+        },
+        "cache": {
+          "column": "spec_cache",
+          "type": "number"
+        },
+        "nvme": {
+          "column": "spec_nvme",
+          "type": "boolean"
+        },
+        "lighting": {
+          "column": "spec_lighting",
+          "type": "array"
+        }
+      }
+    },
+    "PSU": {
+      "sourceDirectory": "PSU",
+      "table": "psu_components",
+      "entity": "PsuComponent",
+      "count": 3312,
+      "fields": {
+        "weight": {
+          "column": "spec_weight",
+          "type": "number"
+        },
+        "wattage": {
+          "column": "spec_wattage",
+          "type": "number"
+        },
+        "form_factor": {
+          "column": "spec_form_factor",
+          "type": "string"
+        },
+        "efficiency_rating": {
+          "column": "spec_efficiency_rating",
+          "type": "string"
+        },
+        "cybernetics_efficiency_rating": {
+          "column": "spec_cybernetics_efficiency_rating",
+          "type": "string"
+        },
+        "cybernetics_noise_rating": {
+          "column": "spec_cybernetics_noise_rating",
+          "type": "string"
+        },
+        "modular": {
+          "column": "spec_modular",
+          "type": "string"
+        },
+        "color": {
+          "column": "spec_color",
+          "type": "array"
+        },
+        "lighting": {
+          "column": "spec_lighting",
+          "type": "array"
+        },
+        "length": {
+          "column": "spec_length",
+          "type": "number"
+        },
+        "fanless": {
+          "column": "spec_fanless",
+          "type": "boolean"
+        },
+        "connectors": {
+          "column": "spec_connectors",
+          "type": "object"
+        }
+      }
+    },
+    "CASE": {
+      "sourceDirectory": "PCCase",
+      "table": "case_components",
+      "entity": "CaseComponent",
+      "count": 3827,
+      "fields": {
+        "form_factor": {
+          "column": "spec_form_factor",
+          "type": "string"
+        },
+        "supported_motherboard_form_factors": {
+          "column": "spec_supported_motherboard_form_factors",
+          "type": "array"
+        },
+        "color": {
+          "column": "spec_color",
+          "type": "array"
+        },
+        "lighting": {
+          "column": "spec_lighting",
+          "type": "array"
+        },
+        "power_supply": {
+          "column": "spec_power_supply",
+          "type": "string"
+        },
+        "power_supply_included": {
+          "column": "spec_power_supply_included",
+          "type": "boolean"
+        },
+        "supported_power_supply_form_factors": {
+          "column": "spec_supported_power_supply_form_factors",
+          "type": "array"
+        },
+        "side_panel": {
+          "column": "spec_side_panel",
+          "type": "string"
+        },
+        "has_transparent_side_panel": {
+          "column": "spec_has_transparent_side_panel",
+          "type": "boolean"
+        },
+        "front_panel_usb": {
+          "column": "spec_front_panel_usb",
+          "type": "string"
+        },
+        "front_usb_ports": {
+          "column": "spec_front_usb_ports",
+          "type": "array"
+        },
+        "max_video_card_length": {
+          "column": "spec_max_video_card_length",
+          "type": "number"
+        },
+        "max_cpu_cooler_height": {
+          "column": "spec_max_cpu_cooler_height",
+          "type": "number"
+        },
+        "max_psu_length": {
+          "column": "spec_max_psu_length",
+          "type": "number"
+        },
+        "internal_3_5_bays": {
+          "column": "spec_internal_3_5_bays",
+          "type": "number"
+        },
+        "internal_2_5_bays": {
+          "column": "spec_internal_2_5_bays",
+          "type": "number"
+        },
+        "external_3_5_bays": {
+          "column": "spec_external_3_5_bays",
+          "type": "number"
+        },
+        "external_5_25_bays": {
+          "column": "spec_external_5_25_bays",
+          "type": "number"
+        },
+        "power_supply_shroud": {
+          "column": "spec_power_supply_shroud",
+          "type": "boolean"
+        },
+        "expansion_slots": {
+          "column": "spec_expansion_slots",
+          "type": "number"
+        },
+        "riser_expansion_slots": {
+          "column": "spec_riser_expansion_slots",
+          "type": "number"
+        },
+        "supports_rear_connecting_motherboard": {
+          "column": "spec_supports_rear_connecting_motherboard",
+          "type": "boolean"
+        },
+        "dimensions": {
+          "column": "spec_dimensions",
+          "type": "string"
+        },
+        "dimensions_mm": {
+          "column": "spec_dimensions_mm",
+          "type": "object"
+        },
+        "volume": {
+          "column": "spec_volume",
+          "type": "number"
+        },
+        "weight": {
+          "column": "spec_weight",
+          "type": "number"
+        }
+      }
+    },
+    "COOLER": {
+      "sourceDirectory": "CPUCooler",
+      "table": "cooler_components",
+      "entity": "CoolerComponent",
+      "count": 2431,
+      "fields": {
+        "weight": {
+          "column": "spec_weight",
+          "type": "number"
+        },
+        "min_fan_rpm": {
+          "column": "spec_min_fan_rpm",
+          "type": "number"
+        },
+        "max_fan_rpm": {
+          "column": "spec_max_fan_rpm",
+          "type": "number"
+        },
+        "min_noise_level": {
+          "column": "spec_min_noise_level",
+          "type": "number"
+        },
+        "max_noise_level": {
+          "column": "spec_max_noise_level",
+          "type": "number"
+        },
+        "color": {
+          "column": "spec_color",
+          "type": "array"
+        },
+        "lighting": {
+          "column": "spec_lighting",
+          "type": "array"
+        },
+        "height": {
+          "column": "spec_height",
+          "type": "number"
+        },
+        "cpu_sockets": {
+          "column": "spec_cpu_sockets",
+          "type": "array"
+        },
+        "water_cooled": {
+          "column": "spec_water_cooled",
+          "type": "boolean"
+        },
+        "radiator_size": {
+          "column": "spec_radiator_size",
+          "type": "number"
+        },
+        "fanless": {
+          "column": "spec_fanless",
+          "type": "boolean"
+        },
+        "fan_size": {
+          "column": "spec_fan_size",
+          "type": "number"
+        },
+        "fan_quantity": {
+          "column": "spec_fan_quantity",
+          "type": "number"
+        }
+      }
+    }
+  },
+  "totalComponents": 26335,
+  "sha256": "d42a564fabe1890db039f89e52440e224729207d8a3ff088dd68ccb8b5f08e92"
+}

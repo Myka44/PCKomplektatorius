@@ -15,9 +15,35 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import java.util.Map;
+import lt.komplektatorius.component.ComponentCatalog;
+import io.swagger.v3.oas.models.parameters.Parameter;
+import org.springdoc.core.customizers.OpenApiCustomizer;
 
 @Configuration
 public class OpenApiConfig {
+    @Bean
+    OpenApiCustomizer componentSpecificationFilters(ComponentCatalog catalog) {
+        return api -> {
+            var operation = api.getPaths().get("/api/v1/components").getGet();
+            Map<String, Parameter> parameters = new java.util.LinkedHashMap<>();
+            for (var definition : catalog.definitions()) for (var field : definition.fields()) {
+                var names = field.kind().equals("number") ? java.util.List.of(field.minParameter(), field.maxParameter())
+                        : java.util.List.of(field.key());
+                for (String name : names) {
+                    Parameter parameter = parameters.computeIfAbsent(name, key -> new Parameter().name(key).in("query")
+                            .required(false).description(field.label() + (field.unit().isBlank() ? "" : " (" + field.unit() + ")")
+                                    + ". Kategorijos: ")
+                            .schema(field.kind().equals("number") ? new io.swagger.v3.oas.models.media.NumberSchema().minimum(java.math.BigDecimal.ZERO)
+                                    : field.kind().equals("boolean") ? new io.swagger.v3.oas.models.media.BooleanSchema() : new StringSchema()));
+                    parameter.setDescription(parameter.getDescription() + definition.category().name() + " ");
+                }
+            }
+            parameters.values().forEach(operation::addParametersItem);
+            operation.setDescription("Specifikacijų filtrai veikia tik su atitinkamu category. Filtravimas atliekamas prieš puslapiavimą. "
+                    + "Galimos filtrų reikšmės: GET /api/v1/components/categories/{category}/filters. Nežinomi ir netinkamo tipo filtrai grąžina 400.");
+        };
+    }
+
     @Bean
     OpenAPI openApi() {
         return new OpenAPI()

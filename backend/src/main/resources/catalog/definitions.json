@@ -1,0 +1,338 @@
+[
+  {
+    "category": "CPU",
+    "title": "Procesoriai",
+    "slug": "cpu",
+    "fields": [
+      {
+        "key": "socket",
+        "path": "socket",
+        "label": "Lizdas",
+        "kind": "text",
+        "unit": ""
+      },
+      {
+        "key": "series",
+        "path": "series",
+        "label": "Serija",
+        "kind": "text",
+        "unit": ""
+      },
+      {
+        "key": "cores",
+        "path": "cores.total",
+        "label": "Branduoliai",
+        "kind": "number",
+        "unit": ""
+      },
+      {
+        "key": "threads",
+        "path": "cores.threads",
+        "label": "Gijos",
+        "kind": "number",
+        "unit": ""
+      },
+      {
+        "key": "boostClock",
+        "path": "clocks.performance.boost",
+        "label": "Boost dažnis",
+        "kind": "number",
+        "unit": "GHz"
+      }
+    ]
+  },
+  {
+    "category": "GPU",
+    "title": "Vaizdo plokštės",
+    "slug": "gpu",
+    "fields": [
+      {
+        "key": "chipsetManufacturer",
+        "path": "chipset_manufacturer",
+        "label": "Lusto gamintojas",
+        "kind": "text",
+        "unit": ""
+      },
+      {
+        "key": "chipset",
+        "path": "chipset",
+        "label": "Lustas",
+        "kind": "text",
+        "unit": ""
+      },
+      {
+        "key": "memory",
+        "path": "memory",
+        "label": "Vaizdo atmintis",
+        "kind": "number",
+        "unit": "GB"
+      },
+      {
+        "key": "memoryType",
+        "path": "memory_type",
+        "label": "Atminties tipas",
+        "kind": "text",
+        "unit": ""
+      },
+      {
+        "key": "length",
+        "path": "length",
+        "label": "Ilgis",
+        "kind": "number",
+        "unit": "mm"
+      }
+    ]
+  },
+  {
+    "category": "MOTHERBOARD",
+    "title": "Pagrindinės plokštės",
+    "slug": "motherboard",
+    "fields": [
+      {
+        "key": "socket",
+        "path": "socket",
+        "label": "Lizdas",
+        "kind": "text",
+        "unit": ""
+      },
+      {
+        "key": "chipset",
+        "path": "chipset",
+        "label": "Lustų rinkinys",
+        "kind": "text",
+        "unit": ""
+      },
+      {
+        "key": "formFactor",
+        "path": "form_factor",
+        "label": "Formatas",
+        "kind": "text",
+        "unit": ""
+      },
+      {
+        "key": "memoryType",
+        "path": "memory.ram_type",
+        "label": "Atminties tipas",
+        "kind": "text",
+        "unit": ""
+      },
+      {
+        "key": "memorySlots",
+        "path": "memory.slots",
+        "label": "Atminties lizdai",
+        "kind": "number",
+        "unit": ""
+      }
+    ]
+  },
+  {
+    "category": "RAM",
+    "title": "Operatyvioji atmintis",
+    "slug": "ram",
+    "fields": [
+      {
+        "key": "memoryType",
+        "path": "ram_type",
+        "label": "Atminties tipas",
+        "kind": "text",
+        "unit": ""
+      },
+      {
+        "key": "capacity",
+        "path": "capacity",
+        "label": "Talpa",
+        "kind": "number",
+        "unit": "GB"
+      },
+      {
+        "key": "speed",
+        "path": "speed",
+        "label": "Greitis",
+        "kind": "number",
+        "unit": "MT/s"
+      },
+      {
+        "key": "casLatency",
+        "path": "cas_latency",
+        "label": "CAS delsa",
+        "kind": "number",
+        "unit": ""
+      },
+      {
+        "key": "formFactor",
+        "path": "form_factor",
+        "label": "Formatas",
+        "kind": "text",
+        "unit": ""
+      }
+    ]
+  },
+  {
+    "category": "STORAGE",
+    "title": "Duomenų kaupikliai",
+    "slug": "storage",
+    "fields": [
+      {
+        "key": "storageType",
+        "path": "storage_type",
+        "label": "Kaupiklio tipas",
+        "kind": "text",
+        "unit": ""
+      },
+      {
+        "key": "capacity",
+        "path": "capacity",
+        "label": "Talpa",
+        "kind": "number",
+        "unit": "GB"
+      },
+      {
+        "key": "formFactor",
+        "path": "form_factor",
+        "label": "Formatas",
+        "kind": "text",
+        "unit": ""
+      },
+      {
+        "key": "interface",
+        "path": "interface",
+        "label": "Sąsaja",
+        "kind": "text",
+        "unit": ""
+      },
+      {
+        "key": "nvme",
+        "path": "nvme",
+        "label": "NVMe",
+        "kind": "boolean",
+        "unit": ""
+      }
+    ]
+  },
+  {
+    "category": "PSU",
+    "title": "Maitinimo šaltiniai",
+    "slug": "psu",
+    "fields": [
+      {
+        "key": "wattage",
+        "path": "wattage",
+        "label": "Galia",
+        "kind": "number",
+        "unit": "W"
+      },
+      {
+        "key": "efficiency",
+        "path": "efficiency_rating",
+        "label": "Efektyvumas",
+        "kind": "text",
+        "unit": ""
+      },
+      {
+        "key": "modular",
+        "path": "modular",
+        "label": "Moduliškumas",
+        "kind": "text",
+        "unit": ""
+      },
+      {
+        "key": "formFactor",
+        "path": "form_factor",
+        "label": "Formatas",
+        "kind": "text",
+        "unit": ""
+      },
+      {
+        "key": "length",
+        "path": "length",
+        "label": "Ilgis",
+        "kind": "number",
+        "unit": "mm"
+      }
+    ]
+  },
+  {
+    "category": "CASE",
+    "title": "Korpusai",
+    "slug": "case",
+    "fields": [
+      {
+        "key": "formFactor",
+        "path": "form_factor",
+        "label": "Formatas",
+        "kind": "text",
+        "unit": ""
+      },
+      {
+        "key": "maxGpuLength",
+        "path": "max_video_card_length",
+        "label": "Didžiausias GPU ilgis",
+        "kind": "number",
+        "unit": "mm"
+      },
+      {
+        "key": "maxCoolerHeight",
+        "path": "max_cpu_cooler_height",
+        "label": "Didžiausias aušintuvo aukštis",
+        "kind": "number",
+        "unit": "mm"
+      },
+      {
+        "key": "sidePanel",
+        "path": "side_panel",
+        "label": "Šoninis skydelis",
+        "kind": "text",
+        "unit": ""
+      },
+      {
+        "key": "volume",
+        "path": "volume",
+        "label": "Tūris",
+        "kind": "number",
+        "unit": "l"
+      }
+    ]
+  },
+  {
+    "category": "COOLER",
+    "title": "Procesorių aušintuvai",
+    "slug": "cooler",
+    "fields": [
+      {
+        "key": "waterCooled",
+        "path": "water_cooled",
+        "label": "Skysčiu aušinamas",
+        "kind": "boolean",
+        "unit": ""
+      },
+      {
+        "key": "height",
+        "path": "height",
+        "label": "Aukštis",
+        "kind": "number",
+        "unit": "mm"
+      },
+      {
+        "key": "radiatorSize",
+        "path": "radiator_size",
+        "label": "Radiatorius",
+        "kind": "number",
+        "unit": "mm"
+      },
+      {
+        "key": "fanSize",
+        "path": "fan_size",
+        "label": "Ventiliatorius",
+        "kind": "number",
+        "unit": "mm"
+      },
+      {
+        "key": "maxNoise",
+        "path": "max_noise_level",
+        "label": "Triukšmas",
+        "kind": "number",
+        "unit": "dB"
+      }
+    ]
+  }
+]

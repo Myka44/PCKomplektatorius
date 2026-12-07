@@ -34,7 +34,8 @@ export function Layout() {
     </header>
     <main><Outlet /></main>
     <footer className="site-footer">
-      <div className="container"><p>PC Komplektatorius</p><p>Visi tiekėjai ir kainos yra demonstraciniai.</p></div>
+      <div className="container"><p>PC Komplektatorius</p><div><p>Visi tiekėjai ir kainos yra demonstraciniai.</p>
+        <small>Komponentų duomenys: <a href="https://github.com/buildcores/buildcores-open-db" target="_blank" rel="noreferrer">BuildCores OpenDB</a> · <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noreferrer">CC BY-NC-SA 4.0</a>. Duomenys pritaikyti katalogui.</small></div></div>
     </footer>
   </div>
 }

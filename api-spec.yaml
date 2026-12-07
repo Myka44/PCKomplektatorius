@@ -1,0 +1,3792 @@
+openapi: 3.0.3
+info:
+  title: PC Komplektatorius REST API
+  version: 1.0.0
+  description: Dabartinės projekto realizacijos API. JSON pavyzdžiai yra iliustraciniai. JWT ir refresh reikšmės demonstracinės
+    ir autentifikacijai netinka. Visi laikai UTC, pinigai EUR. Viešas metodas taip pat gali grąžinti 401, jei pateikiama netinkama
+    Authorization Bearer antraštė. Nenumatytos serverio klaidos gali grąžinti 5xx. Dokumentuoti 4xx apima numatytus užklausų
+    ir verslo taisyklių pažeidimus.
+servers:
+- url: http://localhost:8080/api/v1
+  description: Vietinis backend
+- url: https://pc-builder-mykolas-csg8hehferccb7dr.belgiumcentral-01.azurewebsites.net/api/v1
+  description: Azure diegimo adresas
+tags:
+- name: Autentifikacija
+- name: Komplektacijos
+- name: Komponentai
+- name: Pasiūlymai
+paths:
+  /auth/register:
+    post:
+      tags:
+      - Autentifikacija
+      summary: Registruoti naudotoją
+      operationId: post01
+      description: 'Visada suteikiama MEMBER rolė. Atsakymo Set-Cookie antraštėje išduodamas refresh_token. Registracija Location
+        antraštės negrąžina. Prieiga: Viešas.'
+      responses:
+        '201':
+          description: Resursas sukurtas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+              example:
+                accessToken: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.DEMO_CLAIMS.DEMO_MAC
+                tokenType: Bearer
+                expiresIn: 900
+                user:
+                  id: 00000000-0000-0000-0000-000000000001
+                  email: naujas@example.lt
+                  role: MEMBER
+          headers:
+            Set-Cookie:
+              description: Vietinės HTTP aplinkos pavyzdys. Produkcijoje papildomai naudojamas Secure, SameSite pagal aplinkos
+                konfigūraciją.
+              schema:
+                type: string
+              example: refresh_token=DEMO_REFRESH; Path=/api/v1/auth; Max-Age=604800; HttpOnly; SameSite=Lax
+        '400':
+          description: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/400
+                title: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+                status: 400
+                detail: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+                instance: /api/v1/auth/register
+                errors:
+                  email: Laukas negali būti tuščias.
+        '401':
+          description: Autentifikacija nesėkminga arba žetonas negalioja
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/401
+                title: Autentifikacija nesėkminga arba žetonas negalioja
+                status: 401
+                detail: Autentifikacija nesėkminga arba žetonas negalioja
+                instance: /api/v1/auth/register
+        '409':
+          description: Unikalumo, ryšių arba būsenos konfliktas
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/409
+                title: Unikalumo, ryšių arba būsenos konfliktas
+                status: 409
+                detail: Unikalumo, ryšių arba būsenos konfliktas
+                instance: /api/v1/auth/register
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+            example:
+              email: naujas@example.lt
+              password: Password1
+      x-request-example: POST /api/v1/auth/register HTTP/1.1
+  /auth/login:
+    post:
+      tags:
+      - Autentifikacija
+      summary: Prisijungti
+      operationId: post02
+      description: 'Sėkmingai prisijungus sukuriama nauja refresh žetonų šeima ir išduodamas HttpOnly slapukas. Prieiga: Viešas.'
+      responses:
+        '200':
+          description: Sėkminga užklausa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+              example:
+                accessToken: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.DEMO_CLAIMS.DEMO_MAC
+                tokenType: Bearer
+                expiresIn: 900
+                user:
+                  id: 00000000-0000-0000-0000-000000000001
+                  email: narys@example.lt
+                  role: MEMBER
+          headers:
+            Set-Cookie:
+              description: Vietinės HTTP aplinkos pavyzdys. Produkcijoje papildomai naudojamas Secure, SameSite pagal aplinkos
+                konfigūraciją.
+              schema:
+                type: string
+              example: refresh_token=DEMO_REFRESH; Path=/api/v1/auth; Max-Age=604800; HttpOnly; SameSite=Lax
+        '400':
+          description: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/400
+                title: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+                status: 400
+                detail: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+                instance: /api/v1/auth/login
+                errors:
+                  email: Laukas negali būti tuščias.
+        '401':
+          description: Autentifikacija nesėkminga arba žetonas negalioja
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/401
+                title: Autentifikacija nesėkminga arba žetonas negalioja
+                status: 401
+                detail: Autentifikacija nesėkminga arba žetonas negalioja
+                instance: /api/v1/auth/login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            example:
+              email: narys@example.lt
+              password: Password1
+      x-request-example: POST /api/v1/auth/login HTTP/1.1
+  /auth/refresh:
+    post:
+      tags:
+      - Autentifikacija
+      summary: Atnaujinti žetonus
+      operationId: post03
+      description: 'Reikalingas refresh_token slapukas. Sėkmės atveju išduodamas naujas access JWT ir rotuojamas refresh slapukas.
+        Nurodytas Origin turi sutapti su app.allowed-origin. Prieiga: Refresh slapukas.'
+      parameters:
+      - name: Origin
+        in: header
+        required: false
+        description: Jei pateikiamas, turi tiksliai sutapti su konfigūruota frontend kilme.
+        schema:
+          type: string
+          example: http://localhost:5173
+      responses:
+        '200':
+          description: Sėkminga užklausa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+              example:
+                accessToken: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.DEMO_CLAIMS.DEMO_MAC
+                tokenType: Bearer
+                expiresIn: 900
+                user:
+                  id: 00000000-0000-0000-0000-000000000001
+                  email: narys@example.lt
+                  role: MEMBER
+          headers:
+            Set-Cookie:
+              description: Vietinės HTTP aplinkos pavyzdys. Produkcijoje papildomai naudojamas Secure, SameSite pagal aplinkos
+                konfigūraciją.
+              schema:
+                type: string
+              example: refresh_token=DEMO_REFRESH; Path=/api/v1/auth; Max-Age=604800; HttpOnly; SameSite=Lax
+        '401':
+          description: Autentifikacija nesėkminga arba žetonas negalioja
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/401
+                title: Autentifikacija nesėkminga arba žetonas negalioja
+                status: 401
+                detail: Autentifikacija nesėkminga arba žetonas negalioja
+                instance: /api/v1/auth/refresh
+        '403':
+          description: Nepakanka teisių arba neleistina Origin antraštė
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/403
+                title: Nepakanka teisių arba neleistina Origin antraštė
+                status: 403
+                detail: Nepakanka teisių arba neleistina Origin antraštė
+                instance: /api/v1/auth/refresh
+      security:
+      - refreshCookie: []
+      x-request-example: POST /api/v1/auth/refresh HTTP/1.1
+  /auth/logout:
+    post:
+      tags:
+      - Autentifikacija
+      summary: Atsijungti
+      operationId: post04
+      description: 'Jei pateiktas žinomas refresh slapukas, panaikinama jo šeima. Slapukas išvalomas. Nepateikus slapuko taip
+        pat grąžinamas 204. Jau išduotas access JWT galioja iki jo termino. Prieiga: Viešas, su refresh slapuku.'
+      parameters:
+      - name: Origin
+        in: header
+        required: false
+        description: Jei pateikiamas, turi tiksliai sutapti su konfigūruota frontend kilme.
+        schema:
+          type: string
+          example: http://localhost:5173
+      responses:
+        '204':
+          description: Veiksmas atliktas, atsakymo kūno nėra
+          headers:
+            Set-Cookie:
+              description: Vietinės HTTP aplinkos pavyzdys. Produkcijoje papildomai naudojamas Secure, SameSite pagal aplinkos
+                konfigūraciją.
+              schema:
+                type: string
+              example: refresh_token=; Path=/api/v1/auth; Max-Age=0; HttpOnly; SameSite=Lax
+        '401':
+          description: Autentifikacija nesėkminga arba žetonas negalioja
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/401
+                title: Autentifikacija nesėkminga arba žetonas negalioja
+                status: 401
+                detail: Autentifikacija nesėkminga arba žetonas negalioja
+                instance: /api/v1/auth/logout
+        '403':
+          description: Nepakanka teisių arba neleistina Origin antraštė
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/403
+                title: Nepakanka teisių arba neleistina Origin antraštė
+                status: 403
+                detail: Nepakanka teisių arba neleistina Origin antraštė
+                instance: /api/v1/auth/logout
+      security: []
+      x-request-example: POST /api/v1/auth/logout HTTP/1.1
+  /auth/me:
+    get:
+      tags:
+      - Autentifikacija
+      summary: Gauti dabartinį naudotoją
+      operationId: get05
+      description: ' Prieiga: MEMBER+.'
+      responses:
+        '200':
+          description: Sėkminga užklausa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+              example:
+                id: 00000000-0000-0000-0000-000000000001
+                email: narys@example.lt
+                role: MEMBER
+        '401':
+          description: Autentifikacija nesėkminga arba žetonas negalioja
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/401
+                title: Autentifikacija nesėkminga arba žetonas negalioja
+                status: 401
+                detail: Autentifikacija nesėkminga arba žetonas negalioja
+                instance: /api/v1/auth/me
+      security:
+      - bearerAuth: []
+      x-request-example: GET /api/v1/auth/me HTTP/1.1
+  /configurations:
+    get:
+      tags:
+      - Komplektacijos
+      summary: Gauti komplektacijų sąrašą
+      operationId: get06
+      description: 'Svečias mato viešas komplektacijas. Prisijungęs naudotojas taip pat mato savo privačias, ADMIN mato visas.
+        owner=me reikalauja autentifikacijos. Prieiga: Viešas su matomumo patikra.'
+      parameters:
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: visibility
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - PUBLIC
+          - PRIVATE
+      - name: usageType
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - GAMING
+          - WORKSTATION
+          - OFFICE
+          - OTHER
+      - name: owner
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        description: Puslapio numeris nuo nulio. Neigiama įvestis Spring lygyje gali būti pakeista numatytąja.
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - name: size
+        in: query
+        required: false
+        description: Nuo 1 iki 100. Didesnis nei 100 dydis atmetamas. Netinkama neigiama reikšmė gali būti normalizuota Spring.
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      - name: sort
+        in: query
+        required: false
+        description: 'Kartojamas parametras laukas,kryptis. Leidžiami laukai: name, budgetEur, usageType, visibility, createdAt,
+          updatedAt.'
+        schema:
+          type: array
+          items:
+            type: string
+            example: updatedAt,asc
+        style: form
+        explode: true
+      responses:
+        '200':
+          description: Sėkminga užklausa
+          content:
+            application/hal+json:
+              schema:
+                $ref: '#/components/schemas/ConfigurationPage'
+              example:
+                _embedded:
+                  configurationResponseList:
+                  - _links:
+                      self:
+                        href: /api/v1/configurations/30000000-0000-0000-0000-000000000003
+                      collection:
+                        href: /api/v1/configurations
+                      summary:
+                        href: /api/v1/configurations/30000000-0000-0000-0000-000000000003/summary
+                      component-catalog:
+                        href: /api/v1/components
+                    id: 30000000-0000-0000-0000-000000000003
+                    ownerId: 00000000-0000-0000-0000-000000000002
+                    name: AMD žaidimų komplektacija
+                    description: AMD procesoriaus ir Radeon grafikos derinys.
+                    budgetEur: 1600
+                    usageType: GAMING
+                    visibility: PUBLIC
+                    componentCount: 4
+                    createdAt: '2026-11-28T15:10:08.160802Z'
+                    updatedAt: '2026-11-28T15:10:08.160802Z'
+                _links:
+                  first:
+                    href: /api/v1/configurations?page=0&size=1&sort=name,asc
+                  self:
+                    href: /api/v1/configurations?page=0&size=1&sort=name,asc
+                  next:
+                    href: /api/v1/configurations?page=1&size=1&sort=name,asc
+                  last:
+                    href: /api/v1/configurations?page=3&size=1&sort=name,asc
+                page:
+                  number: 0
+                  size: 1
+                  totalElements: 4
+                  totalPages: 4
+        '400':
+          description: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/400
+                title: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+                status: 400
+                detail: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+                instance: /api/v1/configurations
+        '401':
+          description: Autentifikacija nesėkminga arba žetonas negalioja
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/401
+                title: Autentifikacija nesėkminga arba žetonas negalioja
+                status: 401
+                detail: Autentifikacija nesėkminga arba žetonas negalioja
+                instance: /api/v1/configurations
+      security: []
+      x-request-example: GET /api/v1/configurations?page=0&size=1&sort=name,asc HTTP/1.1
+    post:
+      tags:
+      - Komplektacijos
+      summary: Sukurti komplektaciją
+      operationId: post08
+      description: 'Savininkas nustatomas pagal JWT. Įvestyje ownerId ir role nenumatyti. Prieiga: MEMBER+.'
+      responses:
+        '201':
+          description: Resursas sukurtas
+          content:
+            application/hal+json:
+              schema:
+                $ref: '#/components/schemas/ConfigurationResource'
+              example:
+                id: 30000000-0000-0000-0000-000000000001
+                ownerId: 00000000-0000-0000-0000-000000000001
+                name: Žaidimų komplektacija
+                description: Kompiuteris žaidimams ir darbui.
+                budgetEur: 1700.0
+                usageType: GAMING
+                visibility: PUBLIC
+                componentCount: 0
+                createdAt: '2026-11-28T12:00:00Z'
+                updatedAt: '2026-11-28T12:00:00Z'
+                _links:
+                  self:
+                    href: /api/v1/configurations/30000000-0000-0000-0000-000000000001
+                  collection:
+                    href: /api/v1/configurations
+                  summary:
+                    href: /api/v1/configurations/30000000-0000-0000-0000-000000000001/summary
+                  component-catalog:
+                    href: /api/v1/components
+          headers:
+            Location:
+              description: Sukurto resurso URI
+              schema:
+                type: string
+              example: /api/v1/configurations/30000000-0000-0000-0000-000000000001
+        '400':
+          description: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/400
+                title: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+                status: 400
+                detail: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+                instance: /api/v1/configurations
+                errors:
+                  name: Laukas negali būti tuščias.
+        '401':
+          description: Autentifikacija nesėkminga arba žetonas negalioja
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/401
+                title: Autentifikacija nesėkminga arba žetonas negalioja
+                status: 401
+                detail: Autentifikacija nesėkminga arba žetonas negalioja
+                instance: /api/v1/configurations
+        '403':
+          description: Nepakanka teisių arba neleistina Origin antraštė
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/403
+                title: Nepakanka teisių arba neleistina Origin antraštė
+                status: 403
+                detail: Nepakanka teisių arba neleistina Origin antraštė
+                instance: /api/v1/configurations
+        '404':
+          description: Resursas neprieinamas, nerastas arba nepriklauso hierarchijai
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/404
+                title: Resursas neprieinamas, nerastas arba nepriklauso hierarchijai
+                status: 404
+                detail: Resursas neprieinamas, nerastas arba nepriklauso hierarchijai
+                instance: /api/v1/configurations
+        '409':
+          description: Unikalumo, ryšių arba būsenos konfliktas
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/409
+                title: Unikalumo, ryšių arba būsenos konfliktas
+                status: 409
+                detail: Unikalumo, ryšių arba būsenos konfliktas
+                instance: /api/v1/configurations
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfigurationRequest'
+            example:
+              name: Žaidimų komplektacija
+              description: Kompiuteris žaidimams ir darbui.
+              budgetEur: 1700.0
+              usageType: GAMING
+              visibility: PUBLIC
+      x-request-example: POST /api/v1/configurations HTTP/1.1
+  /configurations/{id}:
+    get:
+      tags:
+      - Komplektacijos
+      summary: Gauti komplektaciją
+      operationId: get07
+      description: 'Kito naudotojo privati komplektacija grąžina 404. Prieiga: Vieša arba savininkas / ADMIN.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: ''
+        schema:
+          type: string
+          format: uuid
+        example: 30000000-0000-0000-0000-000000000001
+      responses:
+        '200':
+          description: Sėkminga užklausa
+          content:
+            application/hal+json:
+              schema:
+                $ref: '#/components/schemas/ConfigurationResource'
+              example:
+                id: 30000000-0000-0000-0000-000000000001
+                ownerId: 00000000-0000-0000-0000-000000000001
+                name: Žaidimų komplektacija
+                description: Kompiuteris žaidimams ir darbui.
+                budgetEur: 1700.0
+                usageType: GAMING
+                visibility: PUBLIC
+                componentCount: 0
+                createdAt: '2026-11-28T12:00:00Z'
+                updatedAt: '2026-11-28T12:00:00Z'
+                _links:
+                  self:
+                    href: /api/v1/configurations/30000000-0000-0000-0000-000000000001
+                  collection:
+                    href: /api/v1/configurations
+                  summary:
+                    href: /api/v1/configurations/30000000-0000-0000-0000-000000000001/summary
+                  component-catalog:
+                    href: /api/v1/components
+        '400':
+          description: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/400
+                title: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+                status: 400
+                detail: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+                instance: /api/v1/configurations/30000000-0000-0000-0000-000000000001
+        '401':
+          description: Autentifikacija nesėkminga arba žetonas negalioja
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/401
+                title: Autentifikacija nesėkminga arba žetonas negalioja
+                status: 401
+                detail: Autentifikacija nesėkminga arba žetonas negalioja
+                instance: /api/v1/configurations/30000000-0000-0000-0000-000000000001
+        '404':
+          description: Resursas neprieinamas, nerastas arba nepriklauso hierarchijai
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/404
+                title: Resursas neprieinamas, nerastas arba nepriklauso hierarchijai
+                status: 404
+                detail: Resursas neprieinamas, nerastas arba nepriklauso hierarchijai
+                instance: /api/v1/configurations/30000000-0000-0000-0000-000000000001
+      security: []
+      x-request-example: GET /api/v1/configurations/30000000-0000-0000-0000-000000000001 HTTP/1.1
+    put:
+      tags:
+      - Komplektacijos
+      summary: Atnaujinti komplektaciją
+      operationId: put09
+      description: ' Prieiga: Savininkas arba ADMIN.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: ''
+        schema:
+          type: string
+          format: uuid
+        example: 30000000-0000-0000-0000-000000000001
+      responses:
+        '200':
+          description: Sėkminga užklausa
+          content:
+            application/hal+json:
+              schema:
+                $ref: '#/components/schemas/ConfigurationResource'
+              example:
+                id: 30000000-0000-0000-0000-000000000001
+                ownerId: 00000000-0000-0000-0000-000000000001
+                name: Žaidimų komplektacija
+                description: Kompiuteris žaidimams ir darbui.
+                budgetEur: 1700.0
+                usageType: GAMING
+                visibility: PUBLIC
+                componentCount: 0
+                createdAt: '2026-11-28T12:00:00Z'
+                updatedAt: '2026-11-28T12:00:00Z'
+                _links:
+                  self:
+                    href: /api/v1/configurations/30000000-0000-0000-0000-000000000001
+                  collection:
+                    href: /api/v1/configurations
+                  summary:
+                    href: /api/v1/configurations/30000000-0000-0000-0000-000000000001/summary
+                  component-catalog:
+                    href: /api/v1/components
+        '400':
+          description: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/400
+                title: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+                status: 400
+                detail: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+                instance: /api/v1/configurations/30000000-0000-0000-0000-000000000001
+                errors:
+                  name: Laukas negali būti tuščias.
+        '401':
+          description: Autentifikacija nesėkminga arba žetonas negalioja
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/401
+                title: Autentifikacija nesėkminga arba žetonas negalioja
+                status: 401
+                detail: Autentifikacija nesėkminga arba žetonas negalioja
+                instance: /api/v1/configurations/30000000-0000-0000-0000-000000000001
+        '403':
+          description: Nepakanka teisių arba neleistina Origin antraštė
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/403
+                title: Nepakanka teisių arba neleistina Origin antraštė
+                status: 403
+                detail: Nepakanka teisių arba neleistina Origin antraštė
+                instance: /api/v1/configurations/30000000-0000-0000-0000-000000000001
+        '404':
+          description: Resursas neprieinamas, nerastas arba nepriklauso hierarchijai
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/404
+                title: Resursas neprieinamas, nerastas arba nepriklauso hierarchijai
+                status: 404
+                detail: Resursas neprieinamas, nerastas arba nepriklauso hierarchijai
+                instance: /api/v1/configurations/30000000-0000-0000-0000-000000000001
+        '409':
+          description: Unikalumo, ryšių arba būsenos konfliktas
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/409
+                title: Unikalumo, ryšių arba būsenos konfliktas
+                status: 409
+                detail: Unikalumo, ryšių arba būsenos konfliktas
+                instance: /api/v1/configurations/30000000-0000-0000-0000-000000000001
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfigurationRequest'
+            example:
+              name: Žaidimų komplektacija
+              description: Kompiuteris žaidimams ir darbui.
+              budgetEur: 1700.0
+              usageType: GAMING
+              visibility: PUBLIC
+      x-request-example: PUT /api/v1/configurations/30000000-0000-0000-0000-000000000001 HTTP/1.1
+    delete:
+      tags:
+      - Komplektacijos
+      summary: Ištrinti komplektaciją
+      operationId: delete10
+      description: 'Pašalinama komplektacija ir jos ryšiai. Katalogo komponentai išlieka. Prieiga: Savininkas arba ADMIN.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: ''
+        schema:
+          type: string
+          format: uuid
+        example: 30000000-0000-0000-0000-000000000001
+      responses:
+        '204':
+          description: Veiksmas atliktas, atsakymo kūno nėra
+        '400':
+          description: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/400
+                title: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+                status: 400
+                detail: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+                instance: /api/v1/configurations/30000000-0000-0000-0000-000000000001
+        '401':
+          description: Autentifikacija nesėkminga arba žetonas negalioja
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/401
+                title: Autentifikacija nesėkminga arba žetonas negalioja
+                status: 401
+                detail: Autentifikacija nesėkminga arba žetonas negalioja
+                instance: /api/v1/configurations/30000000-0000-0000-0000-000000000001
+        '403':
+          description: Nepakanka teisių arba neleistina Origin antraštė
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/403
+                title: Nepakanka teisių arba neleistina Origin antraštė
+                status: 403
+                detail: Nepakanka teisių arba neleistina Origin antraštė
+                instance: /api/v1/configurations/30000000-0000-0000-0000-000000000001
+        '404':
+          description: Resursas neprieinamas, nerastas arba nepriklauso hierarchijai
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/404
+                title: Resursas neprieinamas, nerastas arba nepriklauso hierarchijai
+                status: 404
+                detail: Resursas neprieinamas, nerastas arba nepriklauso hierarchijai
+                instance: /api/v1/configurations/30000000-0000-0000-0000-000000000001
+        '409':
+          description: Unikalumo, ryšių arba būsenos konfliktas
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/409
+                title: Unikalumo, ryšių arba būsenos konfliktas
+                status: 409
+                detail: Unikalumo, ryšių arba būsenos konfliktas
+                instance: /api/v1/configurations/30000000-0000-0000-0000-000000000001
+      security:
+      - bearerAuth: []
+      x-request-example: DELETE /api/v1/configurations/30000000-0000-0000-0000-000000000001 HTTP/1.1
+  /configurations/{configurationId}/components/{componentId}:
+    put:
+      tags:
+      - Komplektacijos
+      summary: Pridėti komponentą
+      operationId: put11
+      description: 'Susiejimas idempotentinis. Tas pats komponentas komplektacijoje saugomas vieną kartą. Prieiga: Savininkas
+        arba ADMIN.'
+      parameters:
+      - name: configurationId
+        in: path
+        required: true
+        description: ''
+        schema:
+          type: string
+          format: uuid
+        example: 30000000-0000-0000-0000-000000000001
+      - name: componentId
+        in: path
+        required: true
+        description: ''
+        schema:
+          type: string
+          format: uuid
+        example: 10000000-0000-0000-0000-000000000001
+      responses:
+        '204':
+          description: Veiksmas atliktas, atsakymo kūno nėra
+        '400':
+          description: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/400
+                title: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+                status: 400
+                detail: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+                instance: /api/v1/configurations/30000000-0000-0000-0000-000000000001/components/10000000-0000-0000-0000-000000000001
+        '401':
+          description: Autentifikacija nesėkminga arba žetonas negalioja
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/401
+                title: Autentifikacija nesėkminga arba žetonas negalioja
+                status: 401
+                detail: Autentifikacija nesėkminga arba žetonas negalioja
+                instance: /api/v1/configurations/30000000-0000-0000-0000-000000000001/components/10000000-0000-0000-0000-000000000001
+        '403':
+          description: Nepakanka teisių arba neleistina Origin antraštė
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/403
+                title: Nepakanka teisių arba neleistina Origin antraštė
+                status: 403
+                detail: Nepakanka teisių arba neleistina Origin antraštė
+                instance: /api/v1/configurations/30000000-0000-0000-0000-000000000001/components/10000000-0000-0000-0000-000000000001
+        '404':
+          description: Resursas neprieinamas, nerastas arba nepriklauso hierarchijai
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/404
+                title: Resursas neprieinamas, nerastas arba nepriklauso hierarchijai
+                status: 404
+                detail: Resursas neprieinamas, nerastas arba nepriklauso hierarchijai
+                instance: /api/v1/configurations/30000000-0000-0000-0000-000000000001/components/10000000-0000-0000-0000-000000000001
+        '409':
+          description: Unikalumo, ryšių arba būsenos konfliktas
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/409
+                title: Unikalumo, ryšių arba būsenos konfliktas
+                status: 409
+                detail: Unikalumo, ryšių arba būsenos konfliktas
+                instance: /api/v1/configurations/30000000-0000-0000-0000-000000000001/components/10000000-0000-0000-0000-000000000001
+      security:
+      - bearerAuth: []
+      x-request-example: PUT /api/v1/configurations/30000000-0000-0000-0000-000000000001/components/10000000-0000-0000-0000-000000000001
+        HTTP/1.1
+    delete:
+      tags:
+      - Komplektacijos
+      summary: Pašalinti komponentą iš komplektacijos
+      operationId: delete12
+      description: 'Jei komponentas komplektacijai nepriklauso, grąžinamas 404. Prieiga: Savininkas arba ADMIN.'
+      parameters:
+      - name: configurationId
+        in: path
+        required: true
+        description: ''
+        schema:
+          type: string
+          format: uuid
+        example: 30000000-0000-0000-0000-000000000001
+      - name: componentId
+        in: path
+        required: true
+        description: ''
+        schema:
+          type: string
+          format: uuid
+        example: 10000000-0000-0000-0000-000000000001
+      responses:
+        '204':
+          description: Veiksmas atliktas, atsakymo kūno nėra
+        '400':
+          description: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/400
+                title: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+                status: 400
+                detail: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+                instance: /api/v1/configurations/30000000-0000-0000-0000-000000000001/components/10000000-0000-0000-0000-000000000001
+        '401':
+          description: Autentifikacija nesėkminga arba žetonas negalioja
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/401
+                title: Autentifikacija nesėkminga arba žetonas negalioja
+                status: 401
+                detail: Autentifikacija nesėkminga arba žetonas negalioja
+                instance: /api/v1/configurations/30000000-0000-0000-0000-000000000001/components/10000000-0000-0000-0000-000000000001
+        '403':
+          description: Nepakanka teisių arba neleistina Origin antraštė
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/403
+                title: Nepakanka teisių arba neleistina Origin antraštė
+                status: 403
+                detail: Nepakanka teisių arba neleistina Origin antraštė
+                instance: /api/v1/configurations/30000000-0000-0000-0000-000000000001/components/10000000-0000-0000-0000-000000000001
+        '404':
+          description: Resursas neprieinamas, nerastas arba nepriklauso hierarchijai
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/404
+                title: Resursas neprieinamas, nerastas arba nepriklauso hierarchijai
+                status: 404
+                detail: Resursas neprieinamas, nerastas arba nepriklauso hierarchijai
+                instance: /api/v1/configurations/30000000-0000-0000-0000-000000000001/components/10000000-0000-0000-0000-000000000001
+        '409':
+          description: Unikalumo, ryšių arba būsenos konfliktas
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/409
+                title: Unikalumo, ryšių arba būsenos konfliktas
+                status: 409
+                detail: Unikalumo, ryšių arba būsenos konfliktas
+                instance: /api/v1/configurations/30000000-0000-0000-0000-000000000001/components/10000000-0000-0000-0000-000000000001
+      security:
+      - bearerAuth: []
+      x-request-example: DELETE /api/v1/configurations/30000000-0000-0000-0000-000000000001/components/10000000-0000-0000-0000-000000000001
+        HTTP/1.1
+  /configurations/{id}/summary:
+    get:
+      tags:
+      - Komplektacijos
+      summary: Gauti komplektacijos suvestinę
+      operationId: get13
+      description: 'Pavyzdyje pateikta ką tik sukurta tuščia komplektacija. Įtraukus dalis, components masyvas turi component
+        ir cheapestOffer objektus. Kaina skaičiuojama iš IN_STOCK ir LOW_STOCK pasiūlymų. Kai pasiūlymo nėra, cheapestOffer
+        laukas praleidžiamas. Prieiga: Vieša arba savininkas / ADMIN.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: ''
+        schema:
+          type: string
+          format: uuid
+        example: 30000000-0000-0000-0000-000000000001
+      responses:
+        '200':
+          description: Sėkminga užklausa
+          content:
+            application/hal+json:
+              schema:
+                $ref: '#/components/schemas/ConfigurationSummary'
+              examples:
+                emptyConfiguration:
+                  summary: Tuščia ką tik sukurta komplektacija
+                  value:
+                    configuration:
+                      id: 30000000-0000-0000-0000-000000000001
+                      ownerId: 00000000-0000-0000-0000-000000000001
+                      name: Žaidimų komplektacija
+                      description: Kompiuteris žaidimams ir darbui.
+                      budgetEur: 1700.0
+                      usageType: GAMING
+                      visibility: PUBLIC
+                      componentCount: 0
+                      createdAt: '2026-11-28T12:00:00Z'
+                      updatedAt: '2026-11-28T12:00:00Z'
+                    components: []
+                    totalLowestPriceEur: 0
+                    componentsWithoutOffers: 0
+                    remainingBudgetEur: 1700
+                    withinBudget: true
+                    _links:
+                      self:
+                        href: /api/v1/configurations/30000000-0000-0000-0000-000000000001/summary
+                      configuration:
+                        href: /api/v1/configurations/30000000-0000-0000-0000-000000000001
+                configurationWithComponents:
+                  summary: Demonstracinė komplektacija su komponentais ir pigiausiais pasiūlymais
+                  value:
+                    _links:
+                      self:
+                        href: /api/v1/configurations/30000000-0000-0000-0000-000000000001/summary
+                      configuration:
+                        href: /api/v1/configurations/30000000-0000-0000-0000-000000000001
+                    configuration:
+                      id: 30000000-0000-0000-0000-000000000001
+                      ownerId: 00000000-0000-0000-0000-000000000001
+                      name: Subalansuotas 1440p žaidimų PC
+                      description: Komplektacija skirta sklandžiam 1440p žaidimui ir kasdieniam darbui.
+                      budgetEur: 1700.0
+                      usageType: GAMING
+                      visibility: PUBLIC
+                      componentCount: 6
+                      createdAt: '2026-11-28T15:10:08.160802Z'
+                      updatedAt: '2026-11-28T15:10:08.160802Z'
+                    components:
+                    - component:
+                        id: 10000000-0000-0000-0000-000000000001
+                        name: Ryzen 7 procesorius
+                        category: CPU
+                        manufacturer: AMD
+                        model: Ryzen 7 7700
+                        description: 8 branduolių procesorius žaidimams ir produktyvumui.
+                        powerWatts: 65
+                        createdAt: '2026-11-28T15:10:08.160802Z'
+                        updatedAt: '2026-11-28T15:10:08.160802Z'
+                      cheapestOffer:
+                        id: 20000000-0000-0000-0000-000000000001
+                        componentId: 10000000-0000-0000-0000-000000000001
+                        supplierName: BalticPC Demo
+                        priceEur: 319.99
+                        productUrl: https://example.invalid/ryzen-7700-balticpc
+                        stockStatus: IN_STOCK
+                        checkedAt: '2026-11-28T15:10:08.160802Z'
+                        createdAt: '2026-11-28T15:10:08.160802Z'
+                        updatedAt: '2026-11-28T15:10:08.160802Z'
+                    - component:
+                        id: 10000000-0000-0000-0000-000000000003
+                        name: RTX klasės vaizdo plokštė
+                        category: GPU
+                        manufacturer: NVIDIA
+                        model: GeForce RTX 4070 Super
+                        description: Vaizdo plokštė 1440p raiškos žaidimams.
+                        powerWatts: 220
+                        createdAt: '2026-11-28T15:10:08.160802Z'
+                        updatedAt: '2026-11-28T15:10:08.160802Z'
+                      cheapestOffer:
+                        id: 20000000-0000-0000-0000-000000000005
+                        componentId: 10000000-0000-0000-0000-000000000003
+                        supplierName: TechTurgus Demo
+                        priceEur: 649.0
+                        productUrl: https://example.invalid/rtx4070s-techturgus
+                        stockStatus: LOW_STOCK
+                        checkedAt: '2026-11-28T15:10:08.160802Z'
+                        createdAt: '2026-11-28T15:10:08.160802Z'
+                        updatedAt: '2026-11-28T15:10:08.160802Z'
+                    - component:
+                        id: 10000000-0000-0000-0000-000000000006
+                        name: 32 GB DDR5 atmintis
+                        category: RAM
+                        manufacturer: Kingston
+                        model: Fury Beast 32GB DDR5-6000
+                        description: Dviejų 16 GB modulių DDR5 komplektas.
+                        powerWatts: 10
+                        createdAt: '2026-11-28T15:10:08.160802Z'
+                        updatedAt: '2026-11-28T15:10:08.160802Z'
+                      cheapestOffer:
+                        id: 20000000-0000-0000-0000-000000000011
+                        componentId: 10000000-0000-0000-0000-000000000006
+                        supplierName: TechTurgus Demo
+                        priceEur: 109.99
+                        productUrl: https://example.invalid/ddr5-techturgus
+                        stockStatus: IN_STOCK
+                        checkedAt: '2026-11-28T15:10:08.160802Z'
+                        createdAt: '2026-11-28T15:10:08.160802Z'
+                        updatedAt: '2026-11-28T15:10:08.160802Z'
+                    - component:
+                        id: 10000000-0000-0000-0000-000000000007
+                        name: 2 TB NVMe diskas
+                        category: STORAGE
+                        manufacturer: Samsung
+                        model: 990 EVO 2TB
+                        description: Spartus PCIe NVMe diskas sistemai ir žaidimams.
+                        powerWatts: 6
+                        createdAt: '2026-11-28T15:10:08.160802Z'
+                        updatedAt: '2026-11-28T15:10:08.160802Z'
+                      cheapestOffer:
+                        id: 20000000-0000-0000-0000-000000000013
+                        componentId: 10000000-0000-0000-0000-000000000007
+                        supplierName: BalticPC Demo
+                        priceEur: 149.95
+                        productUrl: https://example.invalid/ssd-balticpc
+                        stockStatus: IN_STOCK
+                        checkedAt: '2026-11-28T15:10:08.160802Z'
+                        createdAt: '2026-11-28T15:10:08.160802Z'
+                        updatedAt: '2026-11-28T15:10:08.160802Z'
+                    - component:
+                        id: 10000000-0000-0000-0000-000000000008
+                        name: 750 W maitinimo šaltinis
+                        category: PSU
+                        manufacturer: Corsair
+                        model: RM750e
+                        description: 80 Plus Gold modulinis maitinimo šaltinis.
+                        powerWatts: 750
+                        createdAt: '2026-11-28T15:10:08.160802Z'
+                        updatedAt: '2026-11-28T15:10:08.160802Z'
+                      cheapestOffer:
+                        id: 20000000-0000-0000-0000-000000000015
+                        componentId: 10000000-0000-0000-0000-000000000008
+                        supplierName: Kompiuteka Demo
+                        priceEur: 119.99
+                        productUrl: https://example.invalid/psu-kompiuteka
+                        stockStatus: IN_STOCK
+                        checkedAt: '2026-11-28T15:10:08.160802Z'
+                        createdAt: '2026-11-28T15:10:08.160802Z'
+                        updatedAt: '2026-11-28T15:10:08.160802Z'
+                    - component:
+                        id: 10000000-0000-0000-0000-000000000009
+                        name: Vidutinio dydžio korpusas
+                        category: CASE
+                        manufacturer: Fractal Design
+                        model: North
+                        description: Gerai vėdinamas ATX korpusas su medžio akcentais.
+                        powerWatts: 0
+                        createdAt: '2026-11-28T15:10:08.160802Z'
+                        updatedAt: '2026-11-28T15:10:08.160802Z'
+                      cheapestOffer:
+                        id: 20000000-0000-0000-0000-000000000017
+                        componentId: 10000000-0000-0000-0000-000000000009
+                        supplierName: TechTurgus Demo
+                        priceEur: 139.0
+                        productUrl: https://example.invalid/case-techturgus
+                        stockStatus: IN_STOCK
+                        checkedAt: '2026-11-28T15:10:08.160802Z'
+                        createdAt: '2026-11-28T15:10:08.160802Z'
+                        updatedAt: '2026-11-28T15:10:08.160802Z'
+                    totalLowestPriceEur: 1487.92
+                    componentsWithoutOffers: 0
+                    remainingBudgetEur: 212.08
+                    withinBudget: true
+        '400':
+          description: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/400
+                title: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+                status: 400
+                detail: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+                instance: /api/v1/configurations/30000000-0000-0000-0000-000000000001/summary
+        '401':
+          description: Autentifikacija nesėkminga arba žetonas negalioja
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/401
+                title: Autentifikacija nesėkminga arba žetonas negalioja
+                status: 401
+                detail: Autentifikacija nesėkminga arba žetonas negalioja
+                instance: /api/v1/configurations/30000000-0000-0000-0000-000000000001/summary
+        '404':
+          description: Resursas neprieinamas, nerastas arba nepriklauso hierarchijai
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/404
+                title: Resursas neprieinamas, nerastas arba nepriklauso hierarchijai
+                status: 404
+                detail: Resursas neprieinamas, nerastas arba nepriklauso hierarchijai
+                instance: /api/v1/configurations/30000000-0000-0000-0000-000000000001/summary
+      security: []
+      x-request-example: GET /api/v1/configurations/30000000-0000-0000-0000-000000000001/summary HTTP/1.1
+  /configurations/{configurationId}/components/{componentId}/offers:
+    get:
+      tags:
+      - Komplektacijos
+      summary: Gauti pasiūlymus per trijų objektų hierarchiją
+      operationId: get14
+      description: 'Pirmiausia tikrinama komplektacijos prieiga ir komponento priklausymas jai. Atsakymo self nuoroda nurodo
+        hierarchinį užklausos kelią. Prieiga: Vieša arba savininkas / ADMIN.'
+      parameters:
+      - name: configurationId
+        in: path
+        required: true
+        description: ''
+        schema:
+          type: string
+          format: uuid
+        example: 30000000-0000-0000-0000-000000000001
+      - name: componentId
+        in: path
+        required: true
+        description: ''
+        schema:
+          type: string
+          format: uuid
+        example: 10000000-0000-0000-0000-000000000001
+      - name: supplier
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: stockStatus
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - IN_STOCK
+          - LOW_STOCK
+          - OUT_OF_STOCK
+      - name: minPrice
+        in: query
+        required: false
+        schema:
+          type: number
+      - name: maxPrice
+        in: query
+        required: false
+        schema:
+          type: number
+      - name: page
+        in: query
+        required: false
+        description: Puslapio numeris nuo nulio. Neigiama įvestis Spring lygyje gali būti pakeista numatytąja.
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - name: size
+        in: query
+        required: false
+        description: Nuo 1 iki 100. Didesnis nei 100 dydis atmetamas. Netinkama neigiama reikšmė gali būti normalizuota Spring.
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      - name: sort
+        in: query
+        required: false
+        description: 'Kartojamas parametras laukas,kryptis. Leidžiami laukai: supplierName, priceEur, stockStatus, checkedAt,
+          createdAt, updatedAt.'
+        schema:
+          type: array
+          items:
+            type: string
+            example: priceEur,asc
+        style: form
+        explode: true
+      responses:
+        '200':
+          description: Sėkminga užklausa
+          content:
+            application/hal+json:
+              schema:
+                $ref: '#/components/schemas/OfferPage'
+              example:
+                _embedded:
+                  offerResponseList:
+                  - _links:
+                      self:
+                        href: /api/v1/offers/20000000-0000-0000-0000-000000000001
+                      component:
+                        href: /api/v1/components/10000000-0000-0000-0000-000000000001
+                      collection:
+                        href: /api/v1/components/10000000-0000-0000-0000-000000000001/offers
+                    id: 20000000-0000-0000-0000-000000000001
+                    componentId: 10000000-0000-0000-0000-000000000001
+                    supplierName: BalticPC Demo
+                    priceEur: 319.99
+                    productUrl: https://example.invalid/ryzen-7700-balticpc
+                    stockStatus: IN_STOCK
+                    checkedAt: '2026-11-28T15:10:08.160802Z'
+                    createdAt: '2026-11-28T15:10:08.160802Z'
+                    updatedAt: '2026-11-28T15:10:08.160802Z'
+                _links:
+                  first:
+                    href: /api/v1/configurations/30000000-0000-0000-0000-000000000001/components/10000000-0000-0000-0000-000000000001/offers?page=0&size=1&sort=priceEur,asc
+                  self:
+                    href: /api/v1/configurations/30000000-0000-0000-0000-000000000001/components/10000000-0000-0000-0000-000000000001/offers?page=0&size=1&sort=priceEur,asc
+                  next:
+                    href: /api/v1/configurations/30000000-0000-0000-0000-000000000001/components/10000000-0000-0000-0000-000000000001/offers?page=1&size=1&sort=priceEur,asc
+                  last:
+                    href: /api/v1/configurations/30000000-0000-0000-0000-000000000001/components/10000000-0000-0000-0000-000000000001/offers?page=1&size=1&sort=priceEur,asc
+                page:
+                  number: 0
+                  size: 1
+                  totalElements: 2
+                  totalPages: 2
+        '400':
+          description: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/400
+                title: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+                status: 400
+                detail: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+                instance: /api/v1/configurations/30000000-0000-0000-0000-000000000001/components/10000000-0000-0000-0000-000000000001/offers
+        '401':
+          description: Autentifikacija nesėkminga arba žetonas negalioja
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/401
+                title: Autentifikacija nesėkminga arba žetonas negalioja
+                status: 401
+                detail: Autentifikacija nesėkminga arba žetonas negalioja
+                instance: /api/v1/configurations/30000000-0000-0000-0000-000000000001/components/10000000-0000-0000-0000-000000000001/offers
+        '404':
+          description: Resursas neprieinamas, nerastas arba nepriklauso hierarchijai
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/404
+                title: Resursas neprieinamas, nerastas arba nepriklauso hierarchijai
+                status: 404
+                detail: Resursas neprieinamas, nerastas arba nepriklauso hierarchijai
+                instance: /api/v1/configurations/30000000-0000-0000-0000-000000000001/components/10000000-0000-0000-0000-000000000001/offers
+      security: []
+      x-request-example: GET /api/v1/configurations/30000000-0000-0000-0000-000000000001/components/10000000-0000-0000-0000-000000000001/offers?page=0&size=1&sort=priceEur,asc
+        HTTP/1.1
+  /components:
+    get:
+      tags:
+      - Komponentai
+      summary: Gauti komponentų katalogą
+      operationId: get15
+      description: 'Specifikacijų filtrai veikia tik su atitinkamu category. Filtravimas atliekamas prieš puslapiavimą. Galimos
+        filtrų reikšmės: GET /api/v1/components/categories/{category}/filters. Nežinomi ir netinkamo tipo filtrai grąžina
+        400.'
+      parameters:
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: category
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - CPU
+          - GPU
+          - MOTHERBOARD
+          - RAM
+          - STORAGE
+          - PSU
+          - CASE
+          - COOLER
+      - name: manufacturer
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: minPowerWatts
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: maxPowerWatts
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: supplier
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: minPrice
+        in: query
+        required: false
+        schema:
+          type: number
+      - name: maxPrice
+        in: query
+        required: false
+        schema:
+          type: number
+      - name: page
+        in: query
+        description: Zero-based page index (0..N)
+        required: false
+        schema:
+          type: integer
+          default: 0
+          minimum: 0
+      - name: size
+        in: query
+        description: The size of the page to be returned
+        required: false
+        schema:
+          type: integer
+          default: 20
+          minimum: 1
+      - name: sort
+        in: query
+        description: 'Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort
+          criteria are supported.'
+        required: false
+        schema:
+          type: array
+          default:
+          - name,ASC
+          items:
+            type: string
+      - name: socket
+        in: query
+        description: 'Lizdas. Kategorijos: CPU MOTHERBOARD '
+        required: false
+        schema:
+          type: string
+      - name: series
+        in: query
+        description: 'Serija. Kategorijos: CPU '
+        required: false
+        schema:
+          type: string
+      - name: minCores
+        in: query
+        description: 'Branduoliai. Kategorijos: CPU '
+        required: false
+        schema:
+          type: number
+          minimum: 0
+      - name: maxCores
+        in: query
+        description: 'Branduoliai. Kategorijos: CPU '
+        required: false
+        schema:
+          type: number
+          minimum: 0
+      - name: minThreads
+        in: query
+        description: 'Gijos. Kategorijos: CPU '
+        required: false
+        schema:
+          type: number
+          minimum: 0
+      - name: maxThreads
+        in: query
+        description: 'Gijos. Kategorijos: CPU '
+        required: false
+        schema:
+          type: number
+          minimum: 0
+      - name: minBoostClock
+        in: query
+        description: 'Boost dažnis (GHz). Kategorijos: CPU '
+        required: false
+        schema:
+          type: number
+          minimum: 0
+      - name: maxBoostClock
+        in: query
+        description: 'Boost dažnis (GHz). Kategorijos: CPU '
+        required: false
+        schema:
+          type: number
+          minimum: 0
+      - name: chipsetManufacturer
+        in: query
+        description: 'Lusto gamintojas. Kategorijos: GPU '
+        required: false
+        schema:
+          type: string
+      - name: chipset
+        in: query
+        description: 'Lustas. Kategorijos: GPU MOTHERBOARD '
+        required: false
+        schema:
+          type: string
+      - name: minMemory
+        in: query
+        description: 'Vaizdo atmintis (GB). Kategorijos: GPU '
+        required: false
+        schema:
+          type: number
+          minimum: 0
+      - name: maxMemory
+        in: query
+        description: 'Vaizdo atmintis (GB). Kategorijos: GPU '
+        required: false
+        schema:
+          type: number
+          minimum: 0
+      - name: memoryType
+        in: query
+        description: 'Atminties tipas. Kategorijos: GPU MOTHERBOARD RAM '
+        required: false
+        schema:
+          type: string
+      - name: minLength
+        in: query
+        description: 'Ilgis (mm). Kategorijos: GPU PSU '
+        required: false
+        schema:
+          type: number
+          minimum: 0
+      - name: maxLength
+        in: query
+        description: 'Ilgis (mm). Kategorijos: GPU PSU '
+        required: false
+        schema:
+          type: number
+          minimum: 0
+      - name: formFactor
+        in: query
+        description: 'Formatas. Kategorijos: MOTHERBOARD RAM STORAGE PSU CASE '
+        required: false
+        schema:
+          type: string
+      - name: minMemorySlots
+        in: query
+        description: 'Atminties lizdai. Kategorijos: MOTHERBOARD '
+        required: false
+        schema:
+          type: number
+          minimum: 0
+      - name: maxMemorySlots
+        in: query
+        description: 'Atminties lizdai. Kategorijos: MOTHERBOARD '
+        required: false
+        schema:
+          type: number
+          minimum: 0
+      - name: minCapacity
+        in: query
+        description: 'Talpa (GB). Kategorijos: RAM STORAGE '
+        required: false
+        schema:
+          type: number
+          minimum: 0
+      - name: maxCapacity
+        in: query
+        description: 'Talpa (GB). Kategorijos: RAM STORAGE '
+        required: false
+        schema:
+          type: number
+          minimum: 0
+      - name: minSpeed
+        in: query
+        description: 'Greitis (MT/s). Kategorijos: RAM '
+        required: false
+        schema:
+          type: number
+          minimum: 0
+      - name: maxSpeed
+        in: query
+        description: 'Greitis (MT/s). Kategorijos: RAM '
+        required: false
+        schema:
+          type: number
+          minimum: 0
+      - name: minCasLatency
+        in: query
+        description: 'CAS delsa. Kategorijos: RAM '
+        required: false
+        schema:
+          type: number
+          minimum: 0
+      - name: maxCasLatency
+        in: query
+        description: 'CAS delsa. Kategorijos: RAM '
+        required: false
+        schema:
+          type: number
+          minimum: 0
+      - name: storageType
+        in: query
+        description: 'Kaupiklio tipas. Kategorijos: STORAGE '
+        required: false
+        schema:
+          type: string
+      - name: interface
+        in: query
+        description: 'Sąsaja. Kategorijos: STORAGE '
+        required: false
+        schema:
+          type: string
+      - name: nvme
+        in: query
+        description: 'NVMe. Kategorijos: STORAGE '
+        required: false
+        schema:
+          type: boolean
+      - name: minWattage
+        in: query
+        description: 'Galia (W). Kategorijos: PSU '
+        required: false
+        schema:
+          type: number
+          minimum: 0
+      - name: maxWattage
+        in: query
+        description: 'Galia (W). Kategorijos: PSU '
+        required: false
+        schema:
+          type: number
+          minimum: 0
+      - name: efficiency
+        in: query
+        description: 'Efektyvumas. Kategorijos: PSU '
+        required: false
+        schema:
+          type: string
+      - name: modular
+        in: query
+        description: 'Moduliškumas. Kategorijos: PSU '
+        required: false
+        schema:
+          type: string
+      - name: minMaxGpuLength
+        in: query
+        description: 'Didžiausias GPU ilgis (mm). Kategorijos: CASE '
+        required: false
+        schema:
+          type: number
+          minimum: 0
+      - name: maxMaxGpuLength
+        in: query
+        description: 'Didžiausias GPU ilgis (mm). Kategorijos: CASE '
+        required: false
+        schema:
+          type: number
+          minimum: 0
+      - name: minMaxCoolerHeight
+        in: query
+        description: 'Didžiausias aušintuvo aukštis (mm). Kategorijos: CASE '
+        required: false
+        schema:
+          type: number
+          minimum: 0
+      - name: maxMaxCoolerHeight
+        in: query
+        description: 'Didžiausias aušintuvo aukštis (mm). Kategorijos: CASE '
+        required: false
+        schema:
+          type: number
+          minimum: 0
+      - name: sidePanel
+        in: query
+        description: 'Šoninis skydelis. Kategorijos: CASE '
+        required: false
+        schema:
+          type: string
+      - name: minVolume
+        in: query
+        description: 'Tūris (l). Kategorijos: CASE '
+        required: false
+        schema:
+          type: number
+          minimum: 0
+      - name: maxVolume
+        in: query
+        description: 'Tūris (l). Kategorijos: CASE '
+        required: false
+        schema:
+          type: number
+          minimum: 0
+      - name: waterCooled
+        in: query
+        description: 'Skysčiu aušinamas. Kategorijos: COOLER '
+        required: false
+        schema:
+          type: boolean
+      - name: minHeight
+        in: query
+        description: 'Aukštis (mm). Kategorijos: COOLER '
+        required: false
+        schema:
+          type: number
+          minimum: 0
+      - name: maxHeight
+        in: query
+        description: 'Aukštis (mm). Kategorijos: COOLER '
+        required: false
+        schema:
+          type: number
+          minimum: 0
+      - name: minRadiatorSize
+        in: query
+        description: 'Radiatorius (mm). Kategorijos: COOLER '
+        required: false
+        schema:
+          type: number
+          minimum: 0
+      - name: maxRadiatorSize
+        in: query
+        description: 'Radiatorius (mm). Kategorijos: COOLER '
+        required: false
+        schema:
+          type: number
+          minimum: 0
+      - name: minFanSize
+        in: query
+        description: 'Ventiliatorius (mm). Kategorijos: COOLER '
+        required: false
+        schema:
+          type: number
+          minimum: 0
+      - name: maxFanSize
+        in: query
+        description: 'Ventiliatorius (mm). Kategorijos: COOLER '
+        required: false
+        schema:
+          type: number
+          minimum: 0
+      - name: minMaxNoise
+        in: query
+        description: 'Triukšmas (dB). Kategorijos: COOLER '
+        required: false
+        schema:
+          type: number
+          minimum: 0
+      - name: maxMaxNoise
+        in: query
+        description: 'Triukšmas (dB). Kategorijos: COOLER '
+        required: false
+        schema:
+          type: number
+          minimum: 0
+      responses:
+        '200':
+          description: Sėkminga užklausa
+          content:
+            application/hal+json:
+              schema:
+                $ref: '#/components/schemas/ComponentPage'
+              example:
+                _embedded:
+                  componentResponseList:
+                  - _links:
+                      self:
+                        href: /api/v1/components/10000000-0000-0000-0000-000000000007
+                      collection:
+                        href: /api/v1/components
+                      offers:
+                        href: /api/v1/components/10000000-0000-0000-0000-000000000007/offers
+                    id: 10000000-0000-0000-0000-000000000007
+                    name: 2 TB NVMe diskas
+                    category: STORAGE
+                    manufacturer: Samsung
+                    model: 990 EVO 2TB
+                    description: Spartus PCIe NVMe diskas sistemai ir žaidimams.
+                    powerWatts: 6
+                    createdAt: '2026-11-28T15:10:08.160802Z'
+                    updatedAt: '2026-11-28T15:10:08.160802Z'
+                    cheapestOffer:
+                      priceEur: 149.95
+                      supplierName: BalticPC Demo
+                    offerCount: 2
+                _links:
+                  first:
+                    href: /api/v1/components?page=0&size=1&sort=name,asc
+                  self:
+                    href: /api/v1/components?page=0&size=1&sort=name,asc
+                  next:
+                    href: /api/v1/components?page=1&size=1&sort=name,asc
+                  last:
+                    href: /api/v1/components?page=9&size=1&sort=name,asc
+                page:
+                  number: 0
+                  size: 1
+                  totalElements: 10
+                  totalPages: 10
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              example: max-age=60, public
+        '400':
+          description: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/400
+                title: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+                status: 400
+                detail: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+                instance: /api/v1/components
+        '401':
+          description: Autentifikacija nesėkminga arba žetonas negalioja
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/401
+                title: Autentifikacija nesėkminga arba žetonas negalioja
+                status: 401
+                detail: Autentifikacija nesėkminga arba žetonas negalioja
+                instance: /api/v1/components
+      security: []
+      x-request-example: GET /api/v1/components?category=CPU&socket=AM5&minCores=8&page=0&size=20 HTTP/1.1
+    post:
+      tags:
+      - Komponentai
+      summary: Sukurti komponentą
+      operationId: post18
+      description: 'Komponento tapatybė unikali pagal gamintoją, modelį ir kategoriją. Pavyzdžio įvestis skirta tuščiam katalogui.
+        Esant tokiam komponentui gaunamas 409. Prieiga: EDITOR arba ADMIN.'
+      responses:
+        '201':
+          description: Resursas sukurtas
+          content:
+            application/hal+json:
+              schema:
+                $ref: '#/components/schemas/ComponentResource'
+              example:
+                _links:
+                  self:
+                    href: /api/v1/components/10000000-0000-0000-0000-000000000001
+                  collection:
+                    href: /api/v1/components
+                  offers:
+                    href: /api/v1/components/10000000-0000-0000-0000-000000000001/offers
+                id: 10000000-0000-0000-0000-000000000001
+                name: Ryzen 7 procesorius
+                category: CPU
+                manufacturer: AMD
+                model: Ryzen 7 7700
+                description: 8 branduolių procesorius žaidimams ir darbui.
+                powerWatts: 65
+                createdAt: '2026-11-28T12:00:00Z'
+                updatedAt: '2026-11-28T12:00:00Z'
+          headers:
+            Location:
+              description: Sukurto resurso URI
+              schema:
+                type: string
+              example: /api/v1/components/10000000-0000-0000-0000-000000000001
+        '400':
+          description: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/400
+                title: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+                status: 400
+                detail: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+                instance: /api/v1/components
+                errors:
+                  name: Laukas negali būti tuščias.
+        '401':
+          description: Autentifikacija nesėkminga arba žetonas negalioja
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/401
+                title: Autentifikacija nesėkminga arba žetonas negalioja
+                status: 401
+                detail: Autentifikacija nesėkminga arba žetonas negalioja
+                instance: /api/v1/components
+        '403':
+          description: Nepakanka teisių arba neleistina Origin antraštė
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/403
+                title: Nepakanka teisių arba neleistina Origin antraštė
+                status: 403
+                detail: Nepakanka teisių arba neleistina Origin antraštė
+                instance: /api/v1/components
+        '409':
+          description: Unikalumo, ryšių arba būsenos konfliktas
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/409
+                title: Unikalumo, ryšių arba būsenos konfliktas
+                status: 409
+                detail: Unikalumo, ryšių arba būsenos konfliktas
+                instance: /api/v1/components
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ComponentRequest'
+            example:
+              name: Ryzen 7 procesorius
+              category: CPU
+              manufacturer: AMD
+              model: Ryzen 7 7700
+              description: 8 branduolių procesorius žaidimams ir darbui.
+              powerWatts: 65
+              specifications:
+                socket: AM5
+                cores:
+                  total: 8
+                  threads: 16
+      x-request-example: POST /api/v1/components HTTP/1.1
+  /components/suppliers:
+    get:
+      tags:
+      - Komponentai
+      summary: Gauti pardavėjų sąrašą
+      operationId: get16
+      description: ' Prieiga: Viešas.'
+      responses:
+        '200':
+          description: Sėkminga užklausa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplierList'
+              example:
+              - BalticPC Demo
+              - Kompiuteka Demo
+              - TechTurgus Demo
+        '401':
+          description: Autentifikacija nesėkminga arba žetonas negalioja
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/401
+                title: Autentifikacija nesėkminga arba žetonas negalioja
+                status: 401
+                detail: Autentifikacija nesėkminga arba žetonas negalioja
+                instance: /api/v1/components/suppliers
+      security: []
+      x-request-example: GET /api/v1/components/suppliers HTTP/1.1
+  /components/{id}:
+    get:
+      tags:
+      - Komponentai
+      summary: Gauti komponentą
+      operationId: get17
+      description: ' Prieiga: Viešas.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: ''
+        schema:
+          type: string
+          format: uuid
+        example: 10000000-0000-0000-0000-000000000001
+      responses:
+        '200':
+          description: Sėkminga užklausa
+          content:
+            application/hal+json:
+              schema:
+                $ref: '#/components/schemas/ComponentResource'
+              example:
+                _links:
+                  self:
+                    href: /api/v1/components/10000000-0000-0000-0000-000000000001
+                  collection:
+                    href: /api/v1/components
+                  offers:
+                    href: /api/v1/components/10000000-0000-0000-0000-000000000001/offers
+                id: 10000000-0000-0000-0000-000000000001
+                name: Ryzen 7 procesorius
+                category: CPU
+                manufacturer: AMD
+                model: Ryzen 7 7700
+                description: 8 branduolių procesorius žaidimams ir produktyvumui.
+                powerWatts: 65
+                createdAt: '2026-11-28T15:10:08.160802Z'
+                updatedAt: '2026-11-28T15:10:08.160802Z'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              example: max-age=60, public
+        '400':
+          description: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/400
+                title: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+                status: 400
+                detail: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+                instance: /api/v1/components/10000000-0000-0000-0000-000000000001
+        '401':
+          description: Autentifikacija nesėkminga arba žetonas negalioja
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/401
+                title: Autentifikacija nesėkminga arba žetonas negalioja
+                status: 401
+                detail: Autentifikacija nesėkminga arba žetonas negalioja
+                instance: /api/v1/components/10000000-0000-0000-0000-000000000001
+        '404':
+          description: Resursas neprieinamas, nerastas arba nepriklauso hierarchijai
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/404
+                title: Resursas neprieinamas, nerastas arba nepriklauso hierarchijai
+                status: 404
+                detail: Resursas neprieinamas, nerastas arba nepriklauso hierarchijai
+                instance: /api/v1/components/10000000-0000-0000-0000-000000000001
+      security: []
+      x-request-example: GET /api/v1/components/10000000-0000-0000-0000-000000000001 HTTP/1.1
+    put:
+      tags:
+      - Komponentai
+      summary: Atnaujinti komponentą
+      operationId: put19
+      description: ' Prieiga: EDITOR arba ADMIN. Komponento kategorijos keisti negalima. Nepateiktos specifikacijos išsaugomos;
+        perduoti specifikacijų laukai atnaujinami.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: ''
+        schema:
+          type: string
+          format: uuid
+        example: 10000000-0000-0000-0000-000000000001
+      responses:
+        '200':
+          description: Sėkminga užklausa
+          content:
+            application/hal+json:
+              schema:
+                $ref: '#/components/schemas/ComponentResource'
+              example:
+                _links:
+                  self:
+                    href: /api/v1/components/10000000-0000-0000-0000-000000000001
+                  collection:
+                    href: /api/v1/components
+                  offers:
+                    href: /api/v1/components/10000000-0000-0000-0000-000000000001/offers
+                id: 10000000-0000-0000-0000-000000000001
+                name: Ryzen 7 procesorius
+                category: CPU
+                manufacturer: AMD
+                model: Ryzen 7 7700
+                description: 8 branduolių procesorius žaidimams ir darbui.
+                powerWatts: 65
+                createdAt: '2026-11-28T12:00:00Z'
+                updatedAt: '2026-11-28T12:00:00Z'
+        '400':
+          description: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/400
+                title: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+                status: 400
+                detail: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+                instance: /api/v1/components/10000000-0000-0000-0000-000000000001
+                errors:
+                  name: Laukas negali būti tuščias.
+        '401':
+          description: Autentifikacija nesėkminga arba žetonas negalioja
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/401
+                title: Autentifikacija nesėkminga arba žetonas negalioja
+                status: 401
+                detail: Autentifikacija nesėkminga arba žetonas negalioja
+                instance: /api/v1/components/10000000-0000-0000-0000-000000000001
+        '403':
+          description: Nepakanka teisių arba neleistina Origin antraštė
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/403
+                title: Nepakanka teisių arba neleistina Origin antraštė
+                status: 403
+                detail: Nepakanka teisių arba neleistina Origin antraštė
+                instance: /api/v1/components/10000000-0000-0000-0000-000000000001
+        '404':
+          description: Resursas neprieinamas, nerastas arba nepriklauso hierarchijai
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/404
+                title: Resursas neprieinamas, nerastas arba nepriklauso hierarchijai
+                status: 404
+                detail: Resursas neprieinamas, nerastas arba nepriklauso hierarchijai
+                instance: /api/v1/components/10000000-0000-0000-0000-000000000001
+        '409':
+          description: Unikalumo, ryšių arba būsenos konfliktas
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/409
+                title: Unikalumo, ryšių arba būsenos konfliktas
+                status: 409
+                detail: Unikalumo, ryšių arba būsenos konfliktas
+                instance: /api/v1/components/10000000-0000-0000-0000-000000000001
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ComponentRequest'
+            example:
+              name: Ryzen 7 procesorius
+              category: CPU
+              manufacturer: AMD
+              model: Ryzen 7 7700
+              description: 8 branduolių procesorius žaidimams ir darbui.
+              powerWatts: 65
+              specifications:
+                socket: AM5
+                cores:
+                  total: 8
+                  threads: 16
+      x-request-example: PUT /api/v1/components/10000000-0000-0000-0000-000000000001 HTTP/1.1
+    delete:
+      tags:
+      - Komponentai
+      summary: Ištrinti komponentą
+      operationId: delete20
+      description: 'Naudojamas komponentas netrinamas ir grąžinamas 409. Nenaudojamas komponentas ištrinamas kartu su pasiūlymais.
+        Prieiga: EDITOR arba ADMIN.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: ''
+        schema:
+          type: string
+          format: uuid
+        example: 10000000-0000-0000-0000-000000000001
+      responses:
+        '204':
+          description: Veiksmas atliktas, atsakymo kūno nėra
+        '400':
+          description: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/400
+                title: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+                status: 400
+                detail: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+                instance: /api/v1/components/10000000-0000-0000-0000-000000000001
+        '401':
+          description: Autentifikacija nesėkminga arba žetonas negalioja
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/401
+                title: Autentifikacija nesėkminga arba žetonas negalioja
+                status: 401
+                detail: Autentifikacija nesėkminga arba žetonas negalioja
+                instance: /api/v1/components/10000000-0000-0000-0000-000000000001
+        '403':
+          description: Nepakanka teisių arba neleistina Origin antraštė
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/403
+                title: Nepakanka teisių arba neleistina Origin antraštė
+                status: 403
+                detail: Nepakanka teisių arba neleistina Origin antraštė
+                instance: /api/v1/components/10000000-0000-0000-0000-000000000001
+        '404':
+          description: Resursas neprieinamas, nerastas arba nepriklauso hierarchijai
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/404
+                title: Resursas neprieinamas, nerastas arba nepriklauso hierarchijai
+                status: 404
+                detail: Resursas neprieinamas, nerastas arba nepriklauso hierarchijai
+                instance: /api/v1/components/10000000-0000-0000-0000-000000000001
+        '409':
+          description: Unikalumo, ryšių arba būsenos konfliktas
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/409
+                title: Unikalumo, ryšių arba būsenos konfliktas
+                status: 409
+                detail: Unikalumo, ryšių arba būsenos konfliktas
+                instance: /api/v1/components/10000000-0000-0000-0000-000000000001
+      security:
+      - bearerAuth: []
+      x-request-example: DELETE /api/v1/components/10000000-0000-0000-0000-000000000001 HTTP/1.1
+  /components/{componentId}/offers:
+    get:
+      tags:
+      - Pasiūlymai
+      summary: Gauti komponento pasiūlymus
+      operationId: get21
+      description: ' Prieiga: Viešas.'
+      parameters:
+      - name: componentId
+        in: path
+        required: true
+        description: ''
+        schema:
+          type: string
+          format: uuid
+        example: 10000000-0000-0000-0000-000000000001
+      - name: supplier
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: stockStatus
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - IN_STOCK
+          - LOW_STOCK
+          - OUT_OF_STOCK
+      - name: minPrice
+        in: query
+        required: false
+        schema:
+          type: number
+      - name: maxPrice
+        in: query
+        required: false
+        schema:
+          type: number
+      - name: page
+        in: query
+        required: false
+        description: Puslapio numeris nuo nulio. Neigiama įvestis Spring lygyje gali būti pakeista numatytąja.
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - name: size
+        in: query
+        required: false
+        description: Nuo 1 iki 100. Didesnis nei 100 dydis atmetamas. Netinkama neigiama reikšmė gali būti normalizuota Spring.
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      - name: sort
+        in: query
+        required: false
+        description: 'Kartojamas parametras laukas,kryptis. Leidžiami laukai: supplierName, priceEur, stockStatus, checkedAt,
+          createdAt, updatedAt.'
+        schema:
+          type: array
+          items:
+            type: string
+            example: priceEur,asc
+        style: form
+        explode: true
+      responses:
+        '200':
+          description: Sėkminga užklausa
+          content:
+            application/hal+json:
+              schema:
+                $ref: '#/components/schemas/OfferPage'
+              example:
+                _embedded:
+                  offerResponseList:
+                  - _links:
+                      self:
+                        href: /api/v1/offers/20000000-0000-0000-0000-000000000001
+                      component:
+                        href: /api/v1/components/10000000-0000-0000-0000-000000000001
+                      collection:
+                        href: /api/v1/components/10000000-0000-0000-0000-000000000001/offers
+                    id: 20000000-0000-0000-0000-000000000001
+                    componentId: 10000000-0000-0000-0000-000000000001
+                    supplierName: BalticPC Demo
+                    priceEur: 319.99
+                    productUrl: https://example.invalid/ryzen-7700-balticpc
+                    stockStatus: IN_STOCK
+                    checkedAt: '2026-11-28T15:10:08.160802Z'
+                    createdAt: '2026-11-28T15:10:08.160802Z'
+                    updatedAt: '2026-11-28T15:10:08.160802Z'
+                _links:
+                  first:
+                    href: /api/v1/components/10000000-0000-0000-0000-000000000001/offers?page=0&size=1&sort=priceEur,asc
+                  self:
+                    href: /api/v1/components/10000000-0000-0000-0000-000000000001/offers?page=0&size=1&sort=priceEur,asc
+                  next:
+                    href: /api/v1/components/10000000-0000-0000-0000-000000000001/offers?page=1&size=1&sort=priceEur,asc
+                  last:
+                    href: /api/v1/components/10000000-0000-0000-0000-000000000001/offers?page=1&size=1&sort=priceEur,asc
+                page:
+                  number: 0
+                  size: 1
+                  totalElements: 2
+                  totalPages: 2
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              example: max-age=60, public
+        '400':
+          description: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/400
+                title: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+                status: 400
+                detail: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+                instance: /api/v1/components/10000000-0000-0000-0000-000000000001/offers
+        '401':
+          description: Autentifikacija nesėkminga arba žetonas negalioja
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/401
+                title: Autentifikacija nesėkminga arba žetonas negalioja
+                status: 401
+                detail: Autentifikacija nesėkminga arba žetonas negalioja
+                instance: /api/v1/components/10000000-0000-0000-0000-000000000001/offers
+        '404':
+          description: Resursas neprieinamas, nerastas arba nepriklauso hierarchijai
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/404
+                title: Resursas neprieinamas, nerastas arba nepriklauso hierarchijai
+                status: 404
+                detail: Resursas neprieinamas, nerastas arba nepriklauso hierarchijai
+                instance: /api/v1/components/10000000-0000-0000-0000-000000000001/offers
+      security: []
+      x-request-example: GET /api/v1/components/10000000-0000-0000-0000-000000000001/offers?page=0&size=1&sort=priceEur,asc
+        HTTP/1.1
+    post:
+      tags:
+      - Pasiūlymai
+      summary: Sukurti pasiūlymą
+      operationId: post23
+      description: 'Vienas tiekėjas komponentui gali turėti vieną pasiūlymą. Pavyzdys skirtas komponentui, dar neturinčiam
+        šio tiekėjo pasiūlymo. Prieiga: EDITOR arba ADMIN.'
+      parameters:
+      - name: componentId
+        in: path
+        required: true
+        description: ''
+        schema:
+          type: string
+          format: uuid
+        example: 10000000-0000-0000-0000-000000000001
+      responses:
+        '201':
+          description: Resursas sukurtas
+          content:
+            application/hal+json:
+              schema:
+                $ref: '#/components/schemas/OfferResource'
+              example:
+                _links:
+                  self:
+                    href: /api/v1/offers/20000000-0000-0000-0000-000000000001
+                  component:
+                    href: /api/v1/components/10000000-0000-0000-0000-000000000001
+                  collection:
+                    href: /api/v1/components/10000000-0000-0000-0000-000000000001/offers
+                id: 20000000-0000-0000-0000-000000000001
+                componentId: 10000000-0000-0000-0000-000000000001
+                supplierName: BalticPC Demo
+                priceEur: 319.99
+                productUrl: https://example.invalid/ryzen-7700-balticpc
+                stockStatus: IN_STOCK
+                checkedAt: '2026-11-28T12:00:00Z'
+                createdAt: '2026-11-28T12:00:00Z'
+                updatedAt: '2026-11-28T12:00:00Z'
+          headers:
+            Location:
+              description: Sukurto resurso URI
+              schema:
+                type: string
+              example: /api/v1/offers/20000000-0000-0000-0000-000000000001
+        '400':
+          description: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/400
+                title: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+                status: 400
+                detail: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+                instance: /api/v1/components/10000000-0000-0000-0000-000000000001/offers
+                errors:
+                  supplierName: Laukas negali būti tuščias.
+        '401':
+          description: Autentifikacija nesėkminga arba žetonas negalioja
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/401
+                title: Autentifikacija nesėkminga arba žetonas negalioja
+                status: 401
+                detail: Autentifikacija nesėkminga arba žetonas negalioja
+                instance: /api/v1/components/10000000-0000-0000-0000-000000000001/offers
+        '403':
+          description: Nepakanka teisių arba neleistina Origin antraštė
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/403
+                title: Nepakanka teisių arba neleistina Origin antraštė
+                status: 403
+                detail: Nepakanka teisių arba neleistina Origin antraštė
+                instance: /api/v1/components/10000000-0000-0000-0000-000000000001/offers
+        '404':
+          description: Resursas neprieinamas, nerastas arba nepriklauso hierarchijai
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/404
+                title: Resursas neprieinamas, nerastas arba nepriklauso hierarchijai
+                status: 404
+                detail: Resursas neprieinamas, nerastas arba nepriklauso hierarchijai
+                instance: /api/v1/components/10000000-0000-0000-0000-000000000001/offers
+        '409':
+          description: Unikalumo, ryšių arba būsenos konfliktas
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/409
+                title: Unikalumo, ryšių arba būsenos konfliktas
+                status: 409
+                detail: Unikalumo, ryšių arba būsenos konfliktas
+                instance: /api/v1/components/10000000-0000-0000-0000-000000000001/offers
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OfferRequest'
+            example:
+              supplierName: BalticPC Demo
+              priceEur: 319.99
+              productUrl: https://example.invalid/ryzen-7700-balticpc
+              stockStatus: IN_STOCK
+              checkedAt: '2026-11-28T12:00:00Z'
+      x-request-example: POST /api/v1/components/10000000-0000-0000-0000-000000000001/offers HTTP/1.1
+  /offers/{id}:
+    get:
+      tags:
+      - Pasiūlymai
+      summary: Gauti pasiūlymą
+      operationId: get22
+      description: ' Prieiga: Viešas.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: ''
+        schema:
+          type: string
+          format: uuid
+        example: 20000000-0000-0000-0000-000000000001
+      responses:
+        '200':
+          description: Sėkminga užklausa
+          content:
+            application/hal+json:
+              schema:
+                $ref: '#/components/schemas/OfferResource'
+              example:
+                _links:
+                  self:
+                    href: /api/v1/offers/20000000-0000-0000-0000-000000000001
+                  component:
+                    href: /api/v1/components/10000000-0000-0000-0000-000000000001
+                  collection:
+                    href: /api/v1/components/10000000-0000-0000-0000-000000000001/offers
+                id: 20000000-0000-0000-0000-000000000001
+                componentId: 10000000-0000-0000-0000-000000000001
+                supplierName: BalticPC Demo
+                priceEur: 319.99
+                productUrl: https://example.invalid/ryzen-7700-balticpc
+                stockStatus: IN_STOCK
+                checkedAt: '2026-11-28T15:10:08.160802Z'
+                createdAt: '2026-11-28T15:10:08.160802Z'
+                updatedAt: '2026-11-28T15:10:08.160802Z'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              example: max-age=60, public
+        '400':
+          description: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/400
+                title: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+                status: 400
+                detail: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+                instance: /api/v1/offers/20000000-0000-0000-0000-000000000001
+        '401':
+          description: Autentifikacija nesėkminga arba žetonas negalioja
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/401
+                title: Autentifikacija nesėkminga arba žetonas negalioja
+                status: 401
+                detail: Autentifikacija nesėkminga arba žetonas negalioja
+                instance: /api/v1/offers/20000000-0000-0000-0000-000000000001
+        '404':
+          description: Resursas neprieinamas, nerastas arba nepriklauso hierarchijai
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/404
+                title: Resursas neprieinamas, nerastas arba nepriklauso hierarchijai
+                status: 404
+                detail: Resursas neprieinamas, nerastas arba nepriklauso hierarchijai
+                instance: /api/v1/offers/20000000-0000-0000-0000-000000000001
+      security: []
+      x-request-example: GET /api/v1/offers/20000000-0000-0000-0000-000000000001 HTTP/1.1
+    put:
+      tags:
+      - Pasiūlymai
+      summary: Atnaujinti pasiūlymą
+      operationId: put24
+      description: ' Prieiga: EDITOR arba ADMIN.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: ''
+        schema:
+          type: string
+          format: uuid
+        example: 20000000-0000-0000-0000-000000000001
+      responses:
+        '200':
+          description: Sėkminga užklausa
+          content:
+            application/hal+json:
+              schema:
+                $ref: '#/components/schemas/OfferResource'
+              example:
+                _links:
+                  self:
+                    href: /api/v1/offers/20000000-0000-0000-0000-000000000001
+                  component:
+                    href: /api/v1/components/10000000-0000-0000-0000-000000000001
+                  collection:
+                    href: /api/v1/components/10000000-0000-0000-0000-000000000001/offers
+                id: 20000000-0000-0000-0000-000000000001
+                componentId: 10000000-0000-0000-0000-000000000001
+                supplierName: BalticPC Demo
+                priceEur: 319.99
+                productUrl: https://example.invalid/ryzen-7700-balticpc
+                stockStatus: IN_STOCK
+                checkedAt: '2026-11-28T12:00:00Z'
+                createdAt: '2026-11-28T12:00:00Z'
+                updatedAt: '2026-11-28T12:00:00Z'
+        '400':
+          description: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/400
+                title: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+                status: 400
+                detail: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+                instance: /api/v1/offers/20000000-0000-0000-0000-000000000001
+                errors:
+                  supplierName: Laukas negali būti tuščias.
+        '401':
+          description: Autentifikacija nesėkminga arba žetonas negalioja
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/401
+                title: Autentifikacija nesėkminga arba žetonas negalioja
+                status: 401
+                detail: Autentifikacija nesėkminga arba žetonas negalioja
+                instance: /api/v1/offers/20000000-0000-0000-0000-000000000001
+        '403':
+          description: Nepakanka teisių arba neleistina Origin antraštė
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/403
+                title: Nepakanka teisių arba neleistina Origin antraštė
+                status: 403
+                detail: Nepakanka teisių arba neleistina Origin antraštė
+                instance: /api/v1/offers/20000000-0000-0000-0000-000000000001
+        '404':
+          description: Resursas neprieinamas, nerastas arba nepriklauso hierarchijai
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/404
+                title: Resursas neprieinamas, nerastas arba nepriklauso hierarchijai
+                status: 404
+                detail: Resursas neprieinamas, nerastas arba nepriklauso hierarchijai
+                instance: /api/v1/offers/20000000-0000-0000-0000-000000000001
+        '409':
+          description: Unikalumo, ryšių arba būsenos konfliktas
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/409
+                title: Unikalumo, ryšių arba būsenos konfliktas
+                status: 409
+                detail: Unikalumo, ryšių arba būsenos konfliktas
+                instance: /api/v1/offers/20000000-0000-0000-0000-000000000001
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OfferRequest'
+            example:
+              supplierName: BalticPC Demo
+              priceEur: 319.99
+              productUrl: https://example.invalid/ryzen-7700-balticpc
+              stockStatus: IN_STOCK
+              checkedAt: '2026-11-28T12:00:00Z'
+      x-request-example: PUT /api/v1/offers/20000000-0000-0000-0000-000000000001 HTTP/1.1
+    delete:
+      tags:
+      - Pasiūlymai
+      summary: Ištrinti pasiūlymą
+      operationId: delete25
+      description: ' Prieiga: EDITOR arba ADMIN.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: ''
+        schema:
+          type: string
+          format: uuid
+        example: 20000000-0000-0000-0000-000000000001
+      responses:
+        '204':
+          description: Veiksmas atliktas, atsakymo kūno nėra
+        '400':
+          description: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/400
+                title: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+                status: 400
+                detail: Netinkamas formatas, laukai, filtrai arba rūšiavimas
+                instance: /api/v1/offers/20000000-0000-0000-0000-000000000001
+        '401':
+          description: Autentifikacija nesėkminga arba žetonas negalioja
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/401
+                title: Autentifikacija nesėkminga arba žetonas negalioja
+                status: 401
+                detail: Autentifikacija nesėkminga arba žetonas negalioja
+                instance: /api/v1/offers/20000000-0000-0000-0000-000000000001
+        '403':
+          description: Nepakanka teisių arba neleistina Origin antraštė
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/403
+                title: Nepakanka teisių arba neleistina Origin antraštė
+                status: 403
+                detail: Nepakanka teisių arba neleistina Origin antraštė
+                instance: /api/v1/offers/20000000-0000-0000-0000-000000000001
+        '404':
+          description: Resursas neprieinamas, nerastas arba nepriklauso hierarchijai
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/404
+                title: Resursas neprieinamas, nerastas arba nepriklauso hierarchijai
+                status: 404
+                detail: Resursas neprieinamas, nerastas arba nepriklauso hierarchijai
+                instance: /api/v1/offers/20000000-0000-0000-0000-000000000001
+        '409':
+          description: Unikalumo, ryšių arba būsenos konfliktas
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://pc-builder.example/problems/409
+                title: Unikalumo, ryšių arba būsenos konfliktas
+                status: 409
+                detail: Unikalumo, ryšių arba būsenos konfliktas
+                instance: /api/v1/offers/20000000-0000-0000-0000-000000000001
+      security:
+      - bearerAuth: []
+      x-request-example: DELETE /api/v1/offers/20000000-0000-0000-0000-000000000001 HTTP/1.1
+  /components/categories/{category}/filters:
+    get:
+      tags:
+      - Komponentai
+      summary: Gauti komponento tipo katalogo filtrus ir jų reikšmes
+      operationId: filters
+      parameters:
+      - name: category
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - CPU
+          - GPU
+          - MOTHERBOARD
+          - RAM
+          - STORAGE
+          - PSU
+          - CASE
+          - COOLER
+      responses:
+        '200':
+          description: Tipo filtrų aprašai ir galimos reikšmės
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Metadata'
+              example:
+                category: CPU
+                title: Procesoriai
+                slug: cpu
+                fields:
+                - key: socket
+                  path: socket
+                  label: Lizdas
+                  kind: text
+                  unit: ''
+                  options:
+                  - AM3+
+                  - AM4
+                  - AM5
+                  - FM2
+                  - FM2+
+                  - G34
+                  - LGA 1150
+                  - LGA 1151
+                  - LGA 1155
+                  - LGA 1200
+                  - LGA 1356
+                  - LGA 1700
+                  - LGA 1851
+                  - LGA 2011
+                  - LGA 2011-3
+                  - LGA 2066
+                  - sTR4
+                  - sTR5
+                  - sTRX4
+                  - TR4
+                - key: series
+                  path: series
+                  label: Serija
+                  kind: text
+                  unit: ''
+                  options:
+                  - A-Series A10 6000
+                  - A-Series A10 7000
+                  - A-Series A10 9000
+                  - A-Series A12 9000
+                  - A-Series A4 4000
+                  - A-Series A4 6000
+                  - A-Series A4 7000
+                  - A-Series A6 6000
+                  - A-Series A6 7000
+                  - A-Series A6 9000
+                  - A-Series A8 7000
+                  - A-Series A8 9000
+                  - A10 7000
+                  - A12-9000
+                  - A6-7000
+                  - A8 7000
+                  - A8 PRO 7000
+                  - AMD A10
+                  - AMD A4
+                  - AMD A6
+                  - AMD A8
+                  - AMD Athlon X4
+                  - AMD FX
+                  - AMD Opteron
+                  - AMD Ryzen 5
+                  - AMD Ryzen 7
+                  - AMD Ryzen Threadripper PRO 7000 WX
+                  - Athlon 200
+                  - Athlon 200GE
+                  - Athlon 3000
+                  - Athlon X2 300
+                  - Athlon X2 400
+                  - Athlon X4 700
+                  - Athlon X4 800
+                  - Athlon X4 900
+                  - Celeron G5000
+                  - Celeron G6000
+                  - Core Celeron 5000
+                  - Core i3 10000
+                  - Core i3 12000
+                  - Core i3 12100
+                  - Core i3 13000
+                  - Core i3 14000
+                  - Core i3 6000
+                  - Core i3 7000
+                  - Core i3 8000
+                  - Core i3 9000
+                  - Core i5 10000
+                  - Core i5 11000
+                  - Core i5 12000
+                  - Core i5 13000
+                  - Core i5 14000
+                  - Core i5 3000
+                  - Core i5 4000
+                  - Core i5 5000
+                  - Core i5 6000
+                  - Core i5 7000
+                  - Core i5 7400
+                  - Core i5 8000
+                  - Core i5 9000
+                  - Core i7 10000
+                  - Core i7 11000
+                  - Core i7 12000
+                  - Core i7 13000
+                  - Core i7 14000
+                  - Core i7 3000
+                  - Core i7 4000
+                  - Core i7 5000
+                  - Core i7 6000
+                  - Core i7 7000
+                  - Core i7 8000
+                  - Core i7 8700
+                  - Core i7 9000
+                  - Core i7 X-series
+                  - Core i9 10000
+                  - Core i9 11000
+                  - Core i9 12000
+                  - Core i9 13000
+                  - Core i9 14000
+                  - Core i9 7000
+                  - Core i9 9000
+                  - Core i9 9900
+                  - Core Ultra 5 200
+                  - Core Ultra 7 200
+                  - Core Ultra 9 200
+                  - E5-2600 v4
+                  - EPYC  4000
+                  - EPYC 4000
+                  - EPYC 4004
+                  - FX 4000
+                  - FX 6000
+                  - FX 8000
+                  - FX 9000
+                  - i5 13000
+                  - Intel Core i5
+                  - Intel Core i5 14000
+                  - Intel Core i7
+                  - Intel Core i7 Extreme
+                  - Intel Core i9
+                  - Intel Xeon E
+                  - Intel Xeon E3
+                  - Intel Xeon E5
+                  - Opteron 6300
+                  - Pentium G7000
+                  - Pentium Gold G5000
+                  - Pentium Gold G6000
+                  - PRO A10 7000
+                  - PRO A4 7000
+                  - Ryzen 3 1000
+                  - Ryzen 3 2000
+                  - Ryzen 3 3000
+                  - Ryzen 3 4000
+                  - Ryzen 5 1000
+                  - Ryzen 5 2000
+                  - Ryzen 5 3000
+                  - Ryzen 5 4000
+                  - Ryzen 5 5000
+                  - Ryzen 5 7000
+                  - Ryzen 5 8000
+                  - Ryzen 5 9000
+                  - Ryzen 7 1000
+                  - Ryzen 7 2000
+                  - Ryzen 7 3000
+                  - Ryzen 7 4000
+                  - Ryzen 7 5000
+                  - Ryzen 7 7000
+                  - Ryzen 7 8000
+                  - Ryzen 7 9000
+                  - Ryzen 7 PRO 7000
+                  - Ryzen 7000 Series
+                  - Ryzen 9 3000
+                  - Ryzen 9 5000
+                  - Ryzen 9 7000
+                  - Ryzen 9 9000
+                  - Ryzen 9 PRO 7000
+                  - Ryzen PRO 5000
+                  - Ryzen PRO 9000
+                  - Ryzen Threadripper
+                  - Ryzen Threadripper 1000
+                  - Ryzen Threadripper 2000
+                  - Ryzen Threadripper 3000
+                  - Ryzen Threadripper 3970X
+                  - Ryzen Threadripper 7000
+                  - Ryzen Threadripper 7000 Series
+                  - Ryzen Threadripper 9000
+                  - Ryzen Threadripper PRO 7000
+                  - Ryzen Threadripper PRO 9000
+                  - Sempron X2 200
+                  - Threadripper PRO 7000
+                  - Xeon E 2100
+                  - Xeon E 2200
+                  - Xeon E3 1200 v3
+                  - Xeon E3 1200 v5
+                  - Xeon E3 1200 v6
+                  - Xeon E3-1200 v3
+                  - Xeon E3-1200 v6
+                  - Xeon E5 1600
+                  - Xeon E5 1600 v2
+                  - Xeon E5 1600 v3
+                  - Xeon E5 1600 v4
+                  - Xeon E5 2400 v2
+                  - Xeon E5 2600
+                  - Xeon E5 2600 v2
+                  - Xeon E5 2600 v3
+                  - Xeon E5 2600 v4
+                  - Xeon E5 4600
+                  - Xeon E5-2000 v3
+                  - Xeon E5-2600 v2
+                  - Xeon E5-2600 v4
+                  - Xeon E5-4600
+                - key: cores
+                  path: cores.total
+                  label: Branduoliai
+                  kind: number
+                  unit: ''
+                  options: []
+                - key: threads
+                  path: cores.threads
+                  label: Gijos
+                  kind: number
+                  unit: ''
+                  options: []
+                - key: boostClock
+                  path: clocks.performance.boost
+                  label: Boost dažnis
+                  kind: number
+                  unit: GHz
+                  options: []
+                manufacturers:
+                - AMD
+                - Intel
+                - Nenurodyta
+                - Test
+        '400':
+          description: Netinkama užklausa arba validacijos klaida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '401':
+          description: Nėra galiojančio access tokeno
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '403':
+          description: Rolė arba savininkas nesuteikia teisės
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '404':
+          description: Objektas arba hierarchinis ryšys nerastas
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '409':
+          description: Duomenų arba būsenos konfliktas
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+      x-request-example: GET /api/v1/components/categories/CPU/filters HTTP/1.1
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    refreshCookie:
+      type: apiKey
+      in: cookie
+      name: refresh_token
+  schemas:
+    ComponentRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          example: Ryzen 7 procesorius
+          maxLength: 512
+          minLength: 1
+        category:
+          type: string
+          enum:
+          - CPU
+          - GPU
+          - MOTHERBOARD
+          - RAM
+          - STORAGE
+          - PSU
+          - CASE
+          - COOLER
+          example: CPU
+        manufacturer:
+          type: string
+          example: AMD
+          maxLength: 120
+          minLength: 1
+        model:
+          type: string
+          example: Ryzen 7 7700
+          maxLength: 512
+          minLength: 1
+        description:
+          type: string
+          example: 8 branduolių procesorius žaidimams ir produktyvumui.
+          maxLength: 1000
+          minLength: 1
+        powerWatts:
+          type: integer
+          format: int32
+          example: 65
+          maximum: 2000
+          minimum: 0
+          nullable: true
+        specifications:
+          type: object
+          additionalProperties: {}
+          description: Tipo specifikacijos pagal BuildCores laukų pavadinimus
+          example:
+            socket: AM5
+            cores:
+              total: 8
+      required:
+      - category
+      - description
+      - manufacturer
+      - model
+      - name
+    ConfigurationRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          example: Subalansuotas 1440p žaidimų PC
+          maxLength: 100
+          minLength: 3
+        description:
+          type: string
+          example: Komplektacija žaidimams ir kasdieniam darbui.
+          maxLength: 1000
+          minLength: 0
+        budgetEur:
+          type: number
+          example: 1700.0
+          maximum: 100000.0
+          minimum: 1.0
+        usageType:
+          type: string
+          enum:
+          - GAMING
+          - WORKSTATION
+          - OFFICE
+          - OTHER
+          example: GAMING
+        visibility:
+          type: string
+          enum:
+          - PUBLIC
+          - PRIVATE
+          example: PUBLIC
+      required:
+      - budgetEur
+      - description
+      - name
+      - usageType
+      - visibility
+    OfferRequest:
+      type: object
+      properties:
+        supplierName:
+          type: string
+          example: BalticPC Demo
+          maxLength: 100
+          minLength: 0
+        priceEur:
+          type: number
+          example: 319.99
+          minimum: 0.01
+        productUrl:
+          type: string
+          example: https://example.invalid/ryzen-7700-balticpc
+          maxLength: 500
+          minLength: 0
+          pattern: ^https://.+
+        stockStatus:
+          type: string
+          enum:
+          - IN_STOCK
+          - LOW_STOCK
+          - OUT_OF_STOCK
+          example: IN_STOCK
+        checkedAt:
+          type: string
+          format: date-time
+          example: '2026-09-07T10:00:00Z'
+      required:
+      - checkedAt
+      - priceEur
+      - productUrl
+      - stockStatus
+      - supplierName
+    RegisterRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          example: naujas@example.lt
+          minLength: 1
+        password:
+          type: string
+          example: Password1
+          minLength: 1
+          pattern: ^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,72}$
+      required:
+      - email
+      - password
+    LoginRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          example: narys@example.lt
+          minLength: 1
+        password:
+          type: string
+          example: Password1
+          minLength: 1
+      required:
+      - email
+      - password
+    AuthResponse:
+      type: object
+      properties:
+        accessToken:
+          type: string
+        tokenType:
+          type: string
+        expiresIn:
+          type: integer
+          format: int64
+        user:
+          $ref: '#/components/schemas/UserResponse'
+    UserResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+        role:
+          type: string
+          enum:
+          - MEMBER
+          - EDITOR
+          - ADMIN
+    ComponentResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        category:
+          type: string
+          enum:
+          - CPU
+          - GPU
+          - MOTHERBOARD
+          - RAM
+          - STORAGE
+          - PSU
+          - CASE
+          - COOLER
+        manufacturer:
+          type: string
+        model:
+          type: string
+        description:
+          type: string
+        powerWatts:
+          type: integer
+          format: int32
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        cheapestOffer:
+          $ref: '#/components/schemas/CatalogOffer'
+        offerCount:
+          type: integer
+          format: int32
+        specifications:
+          type: object
+          additionalProperties: {}
+        source:
+          $ref: '#/components/schemas/Source'
+    CatalogOffer:
+      type: object
+      properties:
+        priceEur:
+          type: number
+        supplierName:
+          type: string
+    ConfigurationResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        ownerId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+        budgetEur:
+          type: number
+        usageType:
+          type: string
+          enum:
+          - GAMING
+          - WORKSTATION
+          - OFFICE
+          - OTHER
+        visibility:
+          type: string
+          enum:
+          - PUBLIC
+          - PRIVATE
+        componentCount:
+          type: integer
+          format: int32
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    OfferResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        componentId:
+          type: string
+          format: uuid
+        supplierName:
+          type: string
+        priceEur:
+          type: number
+        productUrl:
+          type: string
+        stockStatus:
+          type: string
+          enum:
+          - IN_STOCK
+          - LOW_STOCK
+          - OUT_OF_STOCK
+        checkedAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    SummaryComponent:
+      type: object
+      properties:
+        component:
+          $ref: '#/components/schemas/ComponentResponse'
+        cheapestOffer:
+          $ref: '#/components/schemas/OfferResponse'
+    Links:
+      type: object
+      additionalProperties:
+        type: object
+        properties:
+          href:
+            type: string
+          templated:
+            type: boolean
+        required:
+        - href
+    PageMetadata:
+      type: object
+      properties:
+        size:
+          type: integer
+          minimum: 0
+        totalElements:
+          type: integer
+          minimum: 0
+        totalPages:
+          type: integer
+          minimum: 0
+        number:
+          type: integer
+          minimum: 0
+      required:
+      - size
+      - totalElements
+      - totalPages
+      - number
+    ProblemDetail:
+      type: object
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: string
+      required:
+      - type
+      - title
+      - status
+      - detail
+      - instance
+    ComponentResource:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        category:
+          type: string
+          enum:
+          - CPU
+          - GPU
+          - MOTHERBOARD
+          - RAM
+          - STORAGE
+          - PSU
+          - CASE
+          - COOLER
+        manufacturer:
+          type: string
+        model:
+          type: string
+        description:
+          type: string
+        powerWatts:
+          type: integer
+          format: int32
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        cheapestOffer:
+          $ref: '#/components/schemas/CatalogOffer'
+        offerCount:
+          type: integer
+          format: int32
+        specifications:
+          type: object
+          additionalProperties: {}
+        source:
+          $ref: '#/components/schemas/Source'
+        _links:
+          $ref: '#/components/schemas/Links'
+    ComponentPage:
+      type: object
+      properties:
+        _embedded:
+          type: object
+          properties:
+            componentResponseList:
+              type: array
+              items:
+                $ref: '#/components/schemas/ComponentResource'
+        _links:
+          $ref: '#/components/schemas/Links'
+        page:
+          $ref: '#/components/schemas/PageMetadata'
+      required:
+      - page
+      - _links
+    ConfigurationResource:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        ownerId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+        budgetEur:
+          type: number
+        usageType:
+          type: string
+          enum:
+          - GAMING
+          - WORKSTATION
+          - OFFICE
+          - OTHER
+        visibility:
+          type: string
+          enum:
+          - PUBLIC
+          - PRIVATE
+        componentCount:
+          type: integer
+          format: int32
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        _links:
+          $ref: '#/components/schemas/Links'
+    ConfigurationPage:
+      type: object
+      properties:
+        _embedded:
+          type: object
+          properties:
+            configurationResponseList:
+              type: array
+              items:
+                $ref: '#/components/schemas/ConfigurationResource'
+        _links:
+          $ref: '#/components/schemas/Links'
+        page:
+          $ref: '#/components/schemas/PageMetadata'
+      required:
+      - page
+      - _links
+    OfferResource:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        componentId:
+          type: string
+          format: uuid
+        supplierName:
+          type: string
+        priceEur:
+          type: number
+        productUrl:
+          type: string
+        stockStatus:
+          type: string
+          enum:
+          - IN_STOCK
+          - LOW_STOCK
+          - OUT_OF_STOCK
+        checkedAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        _links:
+          $ref: '#/components/schemas/Links'
+    OfferPage:
+      type: object
+      properties:
+        _embedded:
+          type: object
+          properties:
+            offerResponseList:
+              type: array
+              items:
+                $ref: '#/components/schemas/OfferResource'
+        _links:
+          $ref: '#/components/schemas/Links'
+        page:
+          $ref: '#/components/schemas/PageMetadata'
+      required:
+      - page
+      - _links
+    ConfigurationSummary:
+      type: object
+      properties:
+        configuration:
+          $ref: '#/components/schemas/ConfigurationResponse'
+        components:
+          type: array
+          items:
+            $ref: '#/components/schemas/SummaryComponent'
+        totalLowestPriceEur:
+          type: number
+        componentsWithoutOffers:
+          type: integer
+        remainingBudgetEur:
+          type: number
+        withinBudget:
+          type: boolean
+        _links:
+          $ref: '#/components/schemas/Links'
+    SupplierList:
+      type: array
+      items:
+        type: string
+    Source:
+      type: object
+      properties:
+        opendbId:
+          type: string
+          format: uuid
+        revision:
+          type: string
+        url:
+          type: string
+        license:
+          type: string
+        manufacturerUrl:
+          type: string
+    Metadata:
+      type: object
+      properties:
+        category:
+          type: string
+          enum:
+          - CPU
+          - GPU
+          - MOTHERBOARD
+          - RAM
+          - STORAGE
+          - PSU
+          - CASE
+          - COOLER
+        title:
+          type: string
+        slug:
+          type: string
+        fields:
+          type: array
+          items:
+            $ref: '#/components/schemas/Field'
+        manufacturers:
+          type: array
+          items:
+            type: string
+    Field:
+      type: object
+      properties:
+        key:
+          type: string
+        path:
+          type: string
+        label:
+          type: string
+        kind:
+          type: string
+        unit:
+          type: string
+        options:
+          type: array
+          items:
+            type: string

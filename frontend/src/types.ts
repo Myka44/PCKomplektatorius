@@ -41,10 +41,40 @@ export interface Component {
   powerWatts: number | null
   cheapestOffer?: { priceEur: number; supplierName: string } | null
   offerCount?: number
+  specifications?: Record<string, unknown>
+  source?: { opendbId: string; revision: string; url: string; license: string; manufacturerUrl?: string } | null
   createdAt: string
   updatedAt: string
   _links?: Links
 }
+
+export interface CatalogField {
+  key: string
+  path: string
+  label: string
+  kind: 'text' | 'number' | 'boolean'
+  unit: string
+  options: string[]
+}
+
+export interface CatalogMetadata {
+  category: ComponentCategory
+  title: string
+  slug: string
+  fields: CatalogField[]
+  manufacturers: string[]
+}
+
+export const catalogCategories: Array<{ category: ComponentCategory; slug: string; title: string }> = [
+  { category: 'CPU', slug: 'cpu', title: 'Procesoriai' },
+  { category: 'GPU', slug: 'gpu', title: 'Vaizdo plokštės' },
+  { category: 'MOTHERBOARD', slug: 'motherboard', title: 'Pagrindinės plokštės' },
+  { category: 'RAM', slug: 'ram', title: 'Operatyvioji atmintis' },
+  { category: 'STORAGE', slug: 'storage', title: 'Duomenų kaupikliai' },
+  { category: 'PSU', slug: 'psu', title: 'Maitinimo šaltiniai' },
+  { category: 'CASE', slug: 'case', title: 'Korpusai' },
+  { category: 'COOLER', slug: 'cooler', title: 'Procesorių aušintuvai' },
+]
 
 export interface Offer {
   id: string

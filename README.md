@@ -114,6 +114,59 @@ Visi API keliai prasideda `/api/v1`:
 
 Pilną vykdomą metodų rinkinį rasite [Postman kolekcijoje](postman/PC-Builder.postman_collection.json).
 
+## Projekto ataskaita
+
+[Projekto ataskaita Word formatu](docs/MažeikisMykolas_Projekto_ataskaita_wireframe.docx) parengta LAB0 dokumento kopijoje. Joje pateikti funkciniai reikalavimai, Azure diegimo diagrama, trijų langų wireframe’ai ir realizacijos ekranvaizdžiai, API panaudojimo pavyzdžiai bei išvados.
+
+[OpenAPI specifikacija](api-spec.yaml) aprašo visas 26 API operacijas, jų parametrus, duomenų schemas, atsako kodus ir pavyzdžius. Jei saugykla privati, ataskaitą ir specifikacijos failą galima pateikti Moodle.
+
+## BuildCores komponentų katalogas
+
+Pridėta 26 335 komponentų iš [BuildCores OpenDB](https://github.com/buildcores/buildcores-open-db), šaltinio commit `27c13fcab0b8b02a2c62c79c57648c5874ffa201`. Integruojamos aštuonios šio projekto komponentų kategorijos: CPU, GPU, pagrindinės plokštės, RAM, kaupikliai, PSU, korpusai ir procesorių aušintuvai. Kiti OpenDB produktai (monitoriai, nešiojamieji kompiuteriai, periferija ir kt.) neimportuojami.
+
+Duomenų kopija, jos kontrolinė suma, originalios JSON schemos, licencija ir kilmės informacija yra `backend/src/main/resources/catalog/buildcores/`. Įrašai sujungti į `components.jsonl.gz`; interneto ryšys importui ir aplikacijos veikimui nereikalingas. `manifest.json` nurodo kiekvienos kategorijos įrašų skaičių ir laukų atvaizdavimą.
+
+### Duomenų modelis ir migracijos
+
+`Component` yra bendra abstrakti JPA esybė. `component/details/` pakete yra `CpuComponent`, `GpuComponent`, `MotherboardComponent`, `RamComponent`, `StorageComponent`, `PsuComponent`, `CaseComponent` ir `CoolerComponent`. Naudojama `JOINED` paveldėjimo strategija: bendri laukai saugomi `components`, o kiekvieno tipo specifikacijos – atskiroje lentelėje su tuo pačiu ID. Tai komponentų potipiai; komplektacijų ir pasiūlymų ryšiai tebesiremia bendru komponento ID.
+
+Kiekvienas potipis turi visus savo šaltinio schemos specifikacijų laukus. Skaliarinės reikšmės turi atitinkamus Java ir SQL tipus; įdėtos struktūros, jungčių sąrašai ir masyvai saugomi JSONB laukuose. Pavyzdžiui, CPU turi `socket`, `series`, `cores`, `clocks`, `cache`, o GPU – `chipset`, `memory`, `memoryType`, `length`, `powerConnectors` ir kitus laukus. Bendra dalis išsaugo šaltinio metaduomenis, produktų identifikatorius, gamintojo informaciją, OpenDB ID ir šaltinio commit.
+
+- `V4__component_type_specifications.sql` išplečia schemą ir esamiems komponentams sukuria atitinkamo potipio eilutes. Esamų komplektacijų, naudotojų ir pasiūlymų netrina.
+- `V5__import_buildcores_snapshot.java` vieną kartą importuoja prisegtą kopiją JDBC paketais Flyway transakcijoje. Pakartotinai startuojant jau įvykdytas importas nebekartojamas.
+- Importuoti įrašai atskiriami pagal OpenDB UUID; vienodas pavadinimas nereiškia to paties produkto. Vietoje kuriamiems komponentams išlieka gamintojo, modelio ir kategorijos unikalumo tikrinimas. Pavadinimo bei modelio riba padidinta iki 512 simbolių, kad šaltinio duomenys nebūtų nukerpami.
+
+**Norint naudoti integraciją, pakanka iš naujo paleisti backend su esama PostgreSQL duomenų baze ir frontend.** Flyway automatiškai pritaikys tik naujas migracijas. Nereikia trinti Docker volume, kurti naujos DB ar rankiniu būdu leisti SQL. Pirmasis paleidimas trunka ilgiau dėl importo. Azure aplinkai reikia įprastai surinkti ir įdiegti naują JAR; šie pakeitimai automatiškai į Azure nesiunčiami.
+
+### Katalogo puslapiai ir filtrai
+
+- `/catalog/cpu` – lizdas, serija, branduolių ir gijų skaičius, boost dažnis.
+- `/catalog/gpu` – lusto gamintojas, lustas, vaizdo atminties talpa bei tipas, ilgis.
+- `/catalog/motherboard` – lizdas, lustų rinkinys, formatas, atminties tipas, RAM lizdų skaičius.
+- `/catalog/ram` – atminties tipas, talpa, greitis, CAS delsa, formatas.
+- `/catalog/storage` – kaupiklio tipas, talpa, formatas, sąsaja, NVMe.
+- `/catalog/psu` – galia, efektyvumas, moduliškumas, formatas, ilgis.
+- `/catalog/case` – formatas, didžiausias GPU ilgis ir aušintuvo aukštis, šoninis skydelis, tūris.
+- `/catalog/cooler` – aušinimas skysčiu, aukštis, radiatoriaus ir ventiliatoriaus dydis, triukšmas.
+
+`/catalog` paliktas bendram katalogui, o `/catalog/{uuid}` – komponento informacijai ir visoms jo specifikacijoms. Rezultatų lentelės stulpeliai priklauso nuo tipo. Formose galima keisti pagrindines tipo specifikacijas, išsaugant likusius įdėtus laukus; jau sukurto komponento tipo keisti negalima. Konstruktoriaus katalogas turi paiešką, kategorijos pasirinkimą ir puslapiavimą, todėl galima pasiekti visą katalogą.
+
+Katalogo API lieka `GET /api/v1/components`; būtinas atitinkamas `category`, kai naudojami tipo filtrai. Pavyzdžiui:
+
+```text
+/api/v1/components?category=CPU&socket=AM5&minCores=8&page=0&size=20
+/api/v1/components?category=RAM&memoryType=DDR5&minCapacity=32
+/api/v1/components?category=STORAGE&storageType=SSD&nvme=true
+```
+
+`GET /api/v1/components/categories/{category}/filters` pateikia to tipo filtrų aprašus ir realias pasirinkimų reikšmes iš DB. Šiomis reikšmėmis naudojasi frontend; bendras aprašas yra `catalog/definitions.json`. Skaitiniams laukams taikomi `min...` ir `max...` parametrai. Nežinomas ar kitam tipui priklausantis filtras ir netinkamas intervalas grąžina 400. Filtravimas atliekamas prieš puslapiavimą. Nežinoma specifikacija lieka `null` / nepateikta ir nelaikoma nuliu.
+
+### Kainos ir licencija
+
+BuildCores importas kainų ir tikrų pardavėjų pasiūlymų nesukuria. Esami 20 demonstracinių pasiūlymų išlieka; importuotiems komponentams be pasiūlymų rodoma „Nėra pasiūlymų“. PSU `wattage` yra šaltinio galia, todėl neprilyginama komponento vartojamai `powerWatts` galiai.
+
+Duomenų kopija naudojama pagal **CC BY-NC-SA 4.0**. Licencijos tekstas ir šaltinio pranešimas saugomi kartu su duomenimis; nuorodos pateiktos svetainės apačioje ir importuoto komponento puslapyje. Pritaikymai: duomenys sujungti į kopiją, laukų pavadinimai susieti su JPA/SQL, išvesti bendri katalogo laukai ir CPU/GPU TDP. Šios duomenų kopijos licencija netaikoma automatiškai projekto programiniam kodui. Komerciniam licencijuojamų duomenų naudojimui reikia atskiro teisių turėtojų leidimo; trečiųjų šalių paveikslėliai neimportuojami.
+
 ## Render diegimas
 
 `render.yaml` aprašo Docker backend, statinį frontend ir PostgreSQL Frankfurto regione. Kuriant Blueprint reikia įvesti dvi `sync: false` reikšmes:

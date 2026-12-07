@@ -11,7 +11,8 @@ import { OfferDetailsModal } from '../components/OfferDetailsModal'
 import { ErrorState, LoadingGrid } from '../components/States'
 import { useToast } from '../components/Toast'
 import type { Component, HalPage, Offer } from '../types'
-import { categoryLabels, stockLabels } from '../types'
+import { catalogCategories, categoryLabels, stockLabels, type CatalogMetadata } from '../types'
+import { specificationText, specificationValue } from '../api/specifications'
 
 export function ComponentDetailPage() {
   const { id } = useParams()
@@ -25,6 +26,8 @@ export function ComponentDetailPage() {
     queryFn: async () => (await api.get<Component>(`/components/${id}`)).data })
   const offers = useQuery({ queryKey: ['offers', id], enabled: Boolean(id), queryFn: async () =>
     (await api.get<HalPage<Offer>>(`/components/${id}/offers`, { params: { size: 100, sort: 'priceEur,asc' } })).data })
+  const metadata = useQuery({ queryKey: ['catalog-metadata', component.data?.category], enabled: Boolean(component.data),
+    queryFn: async () => (await api.get<CatalogMetadata>(`/components/categories/${component.data!.category}/filters`)).data })
   const save = useMutation({ mutationFn: async (values: OfferFormValues) => editing === 'new'
     ? api.post(`/components/${id}/offers`, values) : api.put(`/offers/${(editing as Offer).id}`, values),
     onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ['offers', id] });
@@ -38,15 +41,24 @@ export function ComponentDetailPage() {
   const item = component.data
   const offerItems = embeddedItems(offers.data)
   return <section className="page container detail-page">
-    <Link className="back-link" to="/catalog"><ArrowLeft /> Komponentų katalogas</Link>
+    <Link className="back-link" to={`/catalog/${catalogCategories.find((category) => category.category === item.category)?.slug ?? ''}`}><ArrowLeft /> Komponentų katalogas</Link>
     <div className="component-detail"><div className="component-detail__visual">
       <img className="component-illustration" src="/images/component-illustration.svg" alt="Kompiuterio komponentų iliustracija" width="400" height="300" />
     </div>
       <div><span className="kicker">{categoryLabels[item.category]}</span><h1>{item.name}</h1><p className="lead">{item.description}</p>
         <dl className="spec-list"><div><dt>Gamintojas</dt><dd>{item.manufacturer}</dd></div><div><dt>Modelis</dt><dd>{item.model}</dd></div>
-          <div><dt>Galia</dt><dd>{item.powerWatts == null ? 'Nenurodyta' : `${item.powerWatts} W`}</dd></div></dl></div></div>
+          <div><dt>Galia (TDP)</dt><dd>{item.powerWatts == null ? 'Nenurodyta' : `${item.powerWatts} W`}</dd></div>
+          {metadata.data?.fields.map((field) => <div key={field.key}><dt>{field.label}</dt><dd>
+            {specificationText(specificationValue(item.specifications, field.path), field.unit)}</dd></div>)}
+        </dl>{item.source && <p className="component-source">Duomenų šaltinis: <a href={item.source.url} target="_blank" rel="noreferrer">BuildCores OpenDB</a> · {item.source.license}
+          {item.source.manufacturerUrl && <> · <a href={item.source.manufacturerUrl} target="_blank" rel="noreferrer">Gamintojo puslapis</a></>}</p>}</div></div>
+    {item.specifications && Object.keys(item.specifications).length > 0 && <details className="all-specifications"><summary>Visos techninės specifikacijos</summary>
+      <dl className="spec-list">{Object.entries(item.specifications).map(([key, value]) => <div key={key}>
+        <dt>{metadata.data?.fields.find((field) => field.path === key)?.label ?? key.replaceAll('_', ' ')}</dt>
+        <dd>{specificationText(value)}</dd></div>)}</dl></details>}
     <div className="section-heading section-heading--actions"><div><h2>Mockinti pasiūlymai</h2><p>Kainos skirtos tik sistemos demonstracijai.</p></div>
       {hasRole('EDITOR') && <button className="button" type="button" onClick={() => setEditing('new')}><Plus /> Naujas pasiūlymas</button>}</div>
+    {offerItems.length === 0 && <p className="muted">Šiam komponentui pasiūlymų dar nėra. „BuildCores“ duomenys kainų nepateikia.</p>}
     <div className="offer-table" role="table"><div className="offer-table__head" role="row"><span>Tiekėjas</span><span>Būsena</span><span>Patikrinta</span><span>Kaina</span><span /></div>
       {offerItems.map((offer) => <div className="offer-table__row" role="row" key={offer.id}>
         <button type="button" className="text-link offer-detail-link" onClick={() => setPreviewOffer(offer.id)}

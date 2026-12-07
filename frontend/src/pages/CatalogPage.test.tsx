@@ -23,6 +23,7 @@ beforeEach(() => {
   vi.mocked(api.get).mockReset()
   vi.mocked(api.get).mockImplementation(async (url) => ({ data: url === '/components/suppliers'
     ? ['BalticPC Demo', 'TechTurgus Demo']
+    : url === '/components/categories/CPU/filters' ? { fields: [], manufacturers: ['AMD', 'Intel'] }
     : { _embedded: { components: [{ id: 'cpu-1', name: 'Ryzen 7', category: 'CPU', manufacturer: 'AMD', model: '7700',
       powerWatts: 65, description: 'Procesorius', cheapestOffer: { priceEur: 319.99, supplierName: 'BalticPC Demo' }, offerCount: 2 }] },
       _links: {}, page: { number: 0, size: 20, totalElements: 1, totalPages: 1 } } }))
@@ -51,7 +52,7 @@ describe('CatalogPage', () => {
     fireEvent.change(screen.getByLabelText('Iki'), { target: { value: '400' } })
     await user.click(screen.getByRole('button', { name: 'Taikyti filtrus' }))
     await waitFor(() => expect(api.get).toHaveBeenCalledWith('/components', { params: {
-      q: undefined, category: 'CPU', supplier: 'TechTurgus Demo', minPrice: '100', maxPrice: '400', page: 0, size: 5, sort: 'name,asc',
+      q: undefined, category: 'CPU', manufacturer: undefined, supplier: 'TechTurgus Demo', minPrice: '100', maxPrice: '400', page: 0, size: 5, sort: 'name,asc',
     } }))
     expect(screen.getByLabelText('URL')).not.toHaveTextContent('page=')
     await user.click(screen.getByRole('button', { name: 'Išvalyti' }))

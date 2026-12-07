@@ -10,11 +10,13 @@ import { ConfigurationEditorPage } from './pages/ConfigurationEditorPage'
 import { HomePage } from './pages/HomePage'
 import { MyConfigurationsPage } from './pages/MyConfigurationsPage'
 import { StatusPage } from './pages/StatusPage'
+import { catalogCategories } from './types'
 
 export default function App() {
   return <Routes><Route element={<Layout />}>
     <Route index element={<HomePage />} />
     <Route path="catalog" element={<CatalogPage />} />
+    {catalogCategories.map(({ slug, category }) => <Route key={category} path={`catalog/${slug}`} element={<CatalogPage key={category} category={category} />} />)}
     <Route path="catalog/:id" element={<ComponentDetailPage />} />
     <Route path="configurations/:id" element={<ConfigurationDetailPage />} />
     <Route path="login" element={<AuthPage mode="login" />} />

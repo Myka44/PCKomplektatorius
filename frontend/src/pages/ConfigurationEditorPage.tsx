@@ -7,6 +7,7 @@ import { embeddedItems } from '../api/hal'
 import { ConfirmModal } from '../components/ConfirmModal'
 import { ConfigurationFormModal, type ConfigurationFormValues } from '../components/ConfigurationFormModal'
 import { ConfigurationOffersModal } from '../components/ConfigurationOffersModal'
+import { Pagination } from '../components/Pagination'
 import { ErrorState, LoadingGrid } from '../components/States'
 import { useToast } from '../components/Toast'
 import type { Component, Configuration, ConfigurationSummary, HalPage } from '../types'
@@ -20,12 +21,16 @@ export function ConfigurationEditorPage() {
   const [editing, setEditing] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [offerComponent, setOfferComponent] = useState<Component | null>(null)
+  const [catalogCategory, setCatalogCategory] = useState('')
+  const [catalogSearch, setCatalogSearch] = useState('')
+  const [catalogPage, setCatalogPage] = useState(0)
   const configuration = useQuery({ queryKey: ['configuration', id], enabled: Boolean(id),
     queryFn: async () => (await api.get<Configuration>(`/configurations/${id}`)).data })
   const summary = useQuery({ queryKey: ['configuration-summary', id], enabled: Boolean(id),
     queryFn: async () => (await api.get<ConfigurationSummary>(`/configurations/${id}/summary`)).data })
-  const catalog = useQuery({ queryKey: ['components', 'builder'], queryFn: async () =>
-    (await api.get<HalPage<Component>>('/components', { params: { size: 100, sort: 'category,asc' } })).data })
+  const catalog = useQuery({ queryKey: ['components', 'builder', catalogCategory, catalogSearch, catalogPage], queryFn: async () =>
+    (await api.get<HalPage<Component>>('/components', { params: { category: catalogCategory || undefined,
+      q: catalogSearch || undefined, page: catalogPage, size: 20, sort: 'name,asc' } })).data })
   const refresh = async () => {
     await queryClient.invalidateQueries({ queryKey: ['configuration', id] })
     await queryClient.invalidateQueries({ queryKey: ['configuration-summary', id] })
@@ -41,8 +46,8 @@ export function ConfigurationEditorPage() {
   const remove = useMutation({ mutationFn: async () => api.delete(`/configurations/${id}`),
     onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ['configurations'] }); showToast('Komplektacija ištrinta.'); navigate('/app/configurations') },
     onError: (error) => showToast(problemMessage(error), 'error') })
-  if (configuration.isPending || summary.isPending || catalog.isPending) return <section className="page container"><LoadingGrid /></section>
-  if (configuration.isError || summary.isError || catalog.isError) return <section className="page container"><ErrorState message={problemMessage(configuration.error || summary.error || catalog.error)} /></section>
+  if (configuration.isPending || summary.isPending) return <section className="page container"><LoadingGrid /></section>
+  if (configuration.isError || summary.isError) return <section className="page container"><ErrorState message={problemMessage(configuration.error || summary.error)} /></section>
   const data = summary.data
   const selected = new Set(data.components.map((row) => row.component.id))
   const components = embeddedItems(catalog.data)
@@ -62,11 +67,18 @@ export function ConfigurationEditorPage() {
             <button type="button" className="button button--ghost" onClick={() => setOfferComponent(component)}>Pasiūlymai</button>
             <button type="button" className="icon-button" aria-label={`Pašalinti ${component.name}`} onClick={() => relation.mutate({ componentId: component.id, attached: true })}><X /></button></div></article>)}</div></div>
       <aside className="catalog-picker"><div className="subheading"><h2>Katalogas</h2><Link to="/catalog">Atverti visą</Link></div>
+        <div className="picker-filters"><label>Komponento tipas<select value={catalogCategory} onChange={(event) => { setCatalogCategory(event.target.value); setCatalogPage(0) }}>
+          <option value="">Visi tipai</option>{Object.entries(categoryLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+          <form onSubmit={(event) => { event.preventDefault(); setCatalogSearch(String(new FormData(event.currentTarget).get('q') ?? '').trim()); setCatalogPage(0) }}>
+            <label>Komponentų paieška<input type="search" name="q" placeholder="Pavadinimas ar modelis" /></label><button type="submit" className="button button--ghost">Ieškoti</button></form></div>
+        {catalog.isPending && <p role="status">Kraunamas katalogas…</p>}
+        {catalog.isError && <ErrorState message={problemMessage(catalog.error)} />}
+        {catalog.data && components.length === 0 && <p className="muted">Komponentų nerasta.</p>}
         <div className="catalog-picker__list">{components.map((component) => { const attached = selected.has(component.id); return <div className="picker-row" key={component.id}>
           <div><span>{categoryLabels[component.category]}</span><strong>{component.name}</strong><small>{component.manufacturer} {component.model}</small></div>
           <button type="button" className={attached ? 'picker-button picker-button--selected' : 'picker-button'} disabled={relation.isPending}
             onClick={() => relation.mutate({ componentId: component.id, attached })}>{attached ? <Check /> : <Plus />}<span className="sr-only">{attached ? 'Pašalinti' : 'Pridėti'}</span></button>
-        </div>})}</div></aside></div>
+        </div>})}</div>{catalog.data && <Pagination page={catalog.data.page} onPage={setCatalogPage} />}</aside></div>
     {offerComponent && <ConfigurationOffersModal configurationId={id!} componentId={offerComponent.id}
       componentName={offerComponent.name} onClose={() => setOfferComponent(null)} />}
     {editing && <ConfigurationFormModal initial={configuration.data} pending={update.isPending} onClose={() => setEditing(false)}

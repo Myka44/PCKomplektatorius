@@ -26,6 +26,13 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 @Testcontainers
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class PcBuilderApiIntegrationTest {
+    @org.springframework.beans.factory.annotation.Autowired
+    org.springframework.jdbc.core.JdbcTemplate jdbc;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    org.flywaydb.core.Flyway flyway;
+
+    private final tools.jackson.databind.json.JsonMapper json = new tools.jackson.databind.json.JsonMapper();
     private static final String MEMBER_EMAIL = "narys@example.lt";
     private static final String MEMBER_PASSWORD = "Password1";
     private static final Pattern ACCESS_TOKEN = Pattern.compile("\\\"accessToken\\\":\\\"([^\\\"]+)\\\"");
@@ -126,11 +133,72 @@ class PcBuilderApiIntegrationTest {
         assertThat(health.body()).contains("\"status\":\"UP\"");
         assertThat(components.statusCode()).isEqualTo(200);
         assertThat(components.headers().firstValue("content-type").orElse("")).contains("application/hal+json");
-        assertThat(components.body()).contains("\"totalElements\":10", "\"self\"");
+        assertThat(components.body()).contains("\"totalElements\":26345", "\"self\"");
         assertThat(publicConfigurations.body()).contains("\"totalElements\":4");
         assertThat(privateConfiguration.statusCode()).isEqualTo(404);
         assertThat(openApi.statusCode()).isEqualTo(200);
         assertThat(openApi.body()).contains("\"bearerAuth\"", "\"ProblemDetail\"", "\"409\"");
+    }
+
+    @Test
+    void buildcoresSnapshotIsImportedOnceAndExistingRelationsSurvive() {
+        assertThat(jdbc.queryForObject("select count(*) from components where opendb_id is not null", Integer.class)).isEqualTo(26335);
+        for (String table : java.util.List.of("cpu_components", "gpu_components", "motherboard_components", "ram_components",
+                "storage_components", "psu_components", "case_components", "cooler_components")) {
+            assertThat(jdbc.queryForObject("select count(*) from " + table, Integer.class)).isPositive();
+        }
+        assertThat(jdbc.queryForObject("select count(*) from configuration_components where component_id = '10000000-0000-0000-0000-000000000001'", Integer.class)).isPositive();
+        assertThat(jdbc.queryForObject("select count(*) from offers where component_id = '10000000-0000-0000-0000-000000000001'", Integer.class)).isEqualTo(2);
+        assertThat(flyway.migrate().migrationsExecuted).isZero();
+        assertThat(jdbc.queryForObject("select count(*) from components where opendb_id is not null", Integer.class)).isEqualTo(26335);
+    }
+
+    @Test
+    void categoryMetadataAndTypedFiltersWorkBeforePagination() throws Exception {
+        for (String category : java.util.List.of("CPU", "GPU", "MOTHERBOARD", "RAM", "STORAGE", "PSU", "CASE", "COOLER")) {
+            HttpResponse<String> metadata = get("/api/v1/components/categories/" + category + "/filters", null);
+            assertThat(metadata.statusCode()).as(category).isEqualTo(200);
+            assertThat(json.readTree(metadata.body()).get("fields").size()).isGreaterThan(3);
+        }
+        for (String query : java.util.List.of("category=GPU&minMemory=8&memoryType=GDDR6", "category=RAM&memoryType=DDR5&minCapacity=32",
+                "category=MOTHERBOARD&socket=AM5&minMemorySlots=2", "category=STORAGE&storageType=SSD&nvme=true",
+                "category=PSU&minWattage=750", "category=CASE&minMaxGpuLength=300", "category=COOLER&waterCooled=true")) {
+            HttpResponse<String> response = get("/api/v1/components?" + query + "&size=2", null);
+            assertThat(response.statusCode()).as(query).isEqualTo(200);
+            assertThat(json.readTree(response.body()).get("page").get("totalElements").asInt()).as(query).isGreaterThan(2);
+        }
+        HttpResponse<String> cpus = get("/api/v1/components?category=CPU&socket=AM5&minCores=8&size=2", null);
+        assertThat(cpus.statusCode()).isEqualTo(200);
+        var body = json.readTree(cpus.body());
+        assertThat(body.get("page").get("totalElements").asInt()).isGreaterThan(2);
+        assertThat(body.get("_links").has("next")).isTrue();
+        for (var cpu : body.get("_embedded").properties().iterator().next().getValue()) {
+            assertThat(cpu.get("specifications").get("socket").asString()).isEqualTo("AM5");
+            assertThat(cpu.get("specifications").get("cores").get("total").asInt()).isGreaterThanOrEqualTo(8);
+            assertThat(cpu.get("source").get("license").asString()).isEqualTo("CC BY-NC-SA 4.0");
+        }
+        for (String query : java.util.List.of("category=CPU&minCores=16&maxCores=4", "category=CPU&minCores=abc",
+                "category=CPU&minCores=-1", "category=GPU&socket=AM5", "category=STORAGE&nvme=maybe", "minCores=8")) {
+            assertThat(get("/api/v1/components?" + query, null).statusCode()).as(query).isEqualTo(400);
+        }
+    }
+
+    @Test
+    void editorCanManageTypedSpecificationsAndInvalidNestedValuesAreRejected() throws Exception {
+        String editor = accessToken(post("/api/v1/auth/login", "{\"email\":\"redaktorius@example.lt\",\"password\":\"Password1\"}", null, null).body());
+        String payload = """
+                {"name":"Typed test CPU","category":"CPU","manufacturer":"Test","model":"Typed-CPU",
+                 "description":"Test processor","specifications":{"socket":"AM5","cores":{"total":8,"threads":16}}}
+                """;
+        HttpResponse<String> created = post("/api/v1/components", payload, editor, null);
+        assertThat(created.statusCode()).isEqualTo(201);
+        String id = json.readTree(created.body()).get("id").asString();
+        try {
+            assertThat(get("/api/v1/components/" + id, null).body()).contains("\"socket\":\"AM5\"", "\"threads\":16");
+            assertThat(post("/api/v1/components", payload.replace("Typed-CPU", "Invalid-CPU").replace("\"total\":8", "\"total\":\"eight\""), editor, null).statusCode()).isEqualTo(400);
+        } finally {
+            assertThat(delete("/api/v1/components/" + id, editor).statusCode()).isEqualTo(204);
+        }
     }
 
     @Test

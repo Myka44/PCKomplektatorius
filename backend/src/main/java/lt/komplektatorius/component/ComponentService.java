@@ -27,18 +27,23 @@ public class ComponentService {
     private final ComponentRepository components;
     private final BuildConfigurationRepository configurations;
     private final OfferRepository offers;
+    private final ComponentCatalog catalog;
+    private final SpecificationSchemaValidator specificationValidator;
 
     public ComponentService(ComponentRepository components, BuildConfigurationRepository configurations,
-                            OfferRepository offers) {
+                            OfferRepository offers, ComponentCatalog catalog, SpecificationSchemaValidator specificationValidator) {
         this.components = components;
         this.configurations = configurations;
         this.offers = offers;
+        this.catalog = catalog;
+        this.specificationValidator = specificationValidator;
     }
 
     @Transactional(readOnly = true)
     public Page<ComponentResponse> list(String q, ComponentCategory category, String manufacturer,
                                         Integer minPowerWatts, Integer maxPowerWatts, String supplier,
-                                        BigDecimal minPrice, BigDecimal maxPrice, Pageable pageable) {
+                                        BigDecimal minPrice, BigDecimal maxPrice, Pageable pageable,
+                                        Map<String, String> specificationFilters) {
         if (minPowerWatts != null && maxPowerWatts != null && minPowerWatts > maxPowerWatts) {
             throw new IllegalArgumentException("Minimali galia negali viršyti maksimalios.");
         }
@@ -47,7 +52,8 @@ public class ComponentService {
             throw new IllegalArgumentException("Netinkamas kainų intervalas.");
         }
         var page = components.findAll(ComponentSpecifications.filtered(q, category, manufacturer,
-                        minPowerWatts, maxPowerWatts).and(ComponentSpecifications.withOffer(supplier, minPrice, maxPrice)),
+                        minPowerWatts, maxPowerWatts).and(ComponentSpecifications.withOffer(supplier, minPrice, maxPrice))
+                        .and(catalog.specification(category, specificationFilters)),
                 PageRequestFactory.normalize(pageable, SORT_FIELDS));
         if (page.isEmpty()) return page.map(this::toResponse);
         Map<UUID, List<Offer>> matchingOffers = offers.findByComponentIdInOrderByPriceEurAsc(
@@ -64,7 +70,8 @@ public class ComponentService {
             return new ComponentResponse(component.getId(), component.getName(), component.getCategory(),
                     component.getManufacturer(), component.getModel(), component.getDescription(), component.getPowerWatts(),
                     component.getCreatedAt(), component.getUpdatedAt(), cheapest == null ? null
-                    : new ComponentResponse.CatalogOffer(cheapest.getPriceEur(), cheapest.getSupplierName()), available.size());
+                    : new ComponentResponse.CatalogOffer(cheapest.getPriceEur(), cheapest.getSupplierName()), available.size(),
+                    component.specificationValues(), source(component));
         });
     }
 
@@ -76,7 +83,7 @@ public class ComponentService {
 
     @Transactional
     public ComponentResponse create(ComponentRequest request) {
-        Component component = new Component();
+        Component component = ComponentCatalog.newComponent(request.category());
         apply(component, request);
         return toResponse(components.save(component));
     }
@@ -103,15 +110,25 @@ public class ComponentService {
 
     public ComponentResponse toResponse(Component c) {
         return new ComponentResponse(c.getId(), c.getName(), c.getCategory(), c.getManufacturer(), c.getModel(),
-                c.getDescription(), c.getPowerWatts(), c.getCreatedAt(), c.getUpdatedAt());
+                c.getDescription(), c.getPowerWatts(), c.getCreatedAt(), c.getUpdatedAt(), null, null,
+                c.specificationValues(), source(c));
+    }
+
+    private ComponentResponse.Source source(Component c) {
+        if (c.getOpendbId() == null) return null;
+        Object url = c.getProductInformation() == null ? null : c.getProductInformation().get("manufacturer_url");
+        return new ComponentResponse.Source(c.getOpendbId(), c.getSourceRevision(), c.getSourceUrl(), "CC BY-NC-SA 4.0",
+                url instanceof String text && text.startsWith("https://") ? text : null);
     }
 
     private void apply(Component c, ComponentRequest request) {
+        specificationValidator.validate(request.category(), request.specifications());
         c.setName(request.name().trim());
-        c.setCategory(request.category());
+        if (c.getCategory() != request.category()) throw new ConflictException("Komponento tipo keisti negalima. Sukurkite naują komponentą.");
         c.setManufacturer(request.manufacturer().trim());
         c.setModel(request.model().trim());
         c.setDescription(request.description().trim());
         c.setPowerWatts(request.powerWatts());
+        if (request.specifications() != null) c.applySpecifications(request.specifications());
     }
 }

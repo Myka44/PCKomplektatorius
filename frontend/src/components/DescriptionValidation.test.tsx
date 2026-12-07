@@ -3,14 +3,18 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ComponentFormModal } from './ComponentFormModal'
 import { ConfigurationFormModal } from './ConfigurationFormModal'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+
+vi.mock('../api/client', () => ({ api: { get: vi.fn().mockResolvedValue({ data: { fields: [] } }) } }))
 
 afterEach(cleanup)
 describe.each(['component', 'configuration'] as const)('%s aprašymo validacija', (kind) => {
   it('rodo klaidą ties 1001 simboliu ir leidžia išsaugoti sutrumpinus iki 1000', async () => {
     const submit = vi.fn().mockResolvedValue(undefined)
-    render(kind === 'component'
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(<QueryClientProvider client={client}>{kind === 'component'
       ? <ComponentFormModal pending={false} onClose={() => undefined} onSubmit={submit} />
-      : <ConfigurationFormModal pending={false} onClose={() => undefined} onSubmit={submit} />)
+      : <ConfigurationFormModal pending={false} onClose={() => undefined} onSubmit={submit} />}</QueryClientProvider>)
     fireEvent.change(screen.getByLabelText('Pavadinimas'), { target: { value: 'Tinkamas pavadinimas' } })
     if (kind === 'component') {
       fireEvent.change(screen.getByLabelText('Gamintojas'), { target: { value: 'AMD' } })

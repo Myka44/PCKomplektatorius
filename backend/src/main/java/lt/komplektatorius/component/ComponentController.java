@@ -1,6 +1,8 @@
 package lt.komplektatorius.component;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import org.springdoc.core.annotations.ParameterObject;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import java.net.URI;
@@ -8,6 +10,7 @@ import java.time.Duration;
 import java.util.UUID;
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 import lt.komplektatorius.component.dto.ComponentRequest;
 import lt.komplektatorius.component.dto.ComponentResponse;
 import org.springframework.data.domain.Pageable;
@@ -35,8 +38,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/components")
 public class ComponentController {
     private final ComponentService service;
+    private final ComponentCatalog catalog;
 
-    public ComponentController(ComponentService service) { this.service = service; }
+    public ComponentController(ComponentService service, ComponentCatalog catalog) { this.service = service; this.catalog = catalog; }
 
     @Operation(summary = "Gauti komponentų katalogą")
     @GetMapping
@@ -49,16 +53,21 @@ public class ComponentController {
             @RequestParam(required = false) String supplier,
             @RequestParam(required = false) BigDecimal minPrice,
             @RequestParam(required = false) BigDecimal maxPrice,
-            @PageableDefault(size = 20, sort = "name") Pageable pageable,
-            PagedResourcesAssembler<ComponentResponse> assembler) {
+            @ParameterObject @PageableDefault(size = 20, sort = "name") Pageable pageable,
+            @Parameter(hidden = true) PagedResourcesAssembler<ComponentResponse> assembler,
+            @Parameter(hidden = true) @RequestParam Map<String, String> filters) {
         var model = assembler.toModel(service.list(q, category, manufacturer, minPowerWatts, maxPowerWatts,
-                supplier, minPrice, maxPrice, pageable), this::model);
+                supplier, minPrice, maxPrice, pageable, filters), this::model);
         return ResponseEntity.ok().cacheControl(CacheControl.maxAge(Duration.ofSeconds(60)).cachePublic()).body(model);
     }
 
     @Operation(summary = "Gauti katalogo pardavėjų sąrašą")
     @GetMapping("/suppliers")
     List<String> suppliers() { return service.suppliers(); }
+
+    @Operation(summary = "Gauti komponento tipo katalogo filtrus ir jų reikšmes")
+    @GetMapping("/categories/{category}/filters")
+    ComponentCatalog.Metadata filters(@PathVariable ComponentCategory category) { return catalog.metadata(category); }
 
     @Operation(summary = "Gauti vieną komponentą")
     @GetMapping("/{id}")
